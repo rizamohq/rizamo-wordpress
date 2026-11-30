@@ -1,0 +1,299 @@
+/* Rizamo: settings page, editor panel, classic box and posts list. Colors follow WordPress's admin. */
+
+.rizamo-settings .rizamo-lead {
+	font-size: 14px;
+	max-width: 760px;
+}
+
+.rizamo-card {
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	margin: 16px 0;
+	max-width: 880px;
+	padding: 4px 20px 16px;
+}
+
+.rizamo-card h2 {
+	font-size: 1.2em;
+}
+
+.rizamo-card .form-table th {
+	width: 200px;
+}
+
+.rizamo-steps {
+	margin-left: 1.5em;
+}
+
+.rizamo-accounts td,
+.rizamo-accounts th {
+	vertical-align: top;
+}
+
+.rizamo-connect .button {
+	margin: 0 6px 6px 0;
+}
+
+.rizamo-danger {
+	color: #b32d2e;
+}
+
+.rizamo-dot {
+	background: #8c8f94;
+	border-radius: 50%;
+	display: inline-block;
+	flex: none;
+	height: 8px;
+	margin-right: 4px;
+	vertical-align: middle;
+	width: 8px;
+}
+
+.rizamo-dot.is-ok {
+	background: #00a32a;
+}
+
+.rizamo-dot.is-wait {
+	background: #dba617;
+}
+
+.rizamo-dot.is-bad {
+	background: #d63638;
+}
+
+.rizamo-help,
+.rizamo-caption__hint {
+	color: #646970;
+	font-size: 12px;
+	margin: 4px 0 8px;
+}
+
+.rizamo-small-link {
+	display: inline-block;
+	font-size: 12px;
+	margin-top: 4px;
+}
+
+/* Status of the shares. */
+.rizamo-status {
+	margin-bottom: 12px;
+}
+
+.rizamo-share {
+	border-bottom: 1px solid #f0f0f1;
+	margin-bottom: 8px;
+	padding-bottom: 4px;
+}
+
+.rizamo-share__date {
+	color: #646970;
+	font-size: 12px;
+	margin: 0 0 4px;
+}
+
+.rizamo-share ul {
+	margin: 0;
+}
+
+.rizamo-share li {
+	font-size: 12px;
+	line-height: 1.5;
+	margin-bottom: 6px;
+}
+
+.rizamo-status__who {
+	font-weight: 600;
+	margin-right: 4px;
+}
+
+.rizamo-status__label {
+	margin-right: 4px;
+}
+
+.rizamo-status__clicks {
+	color: #646970;
+	margin-left: 4px;
+}
+
+.rizamo-status__detail {
+	color: #646970;
+	display: block;
+	margin-left: 12px;
+}
+
+/* Fields. */
+.rizamo-panel .components-base-control,
+.rizamo-box .rizamo-field {
+	margin-bottom: 16px;
+}
+
+.rizamo-box fieldset legend {
+	font-weight: 600;
+	margin-bottom: 4px;
+}
+
+.rizamo-box .rizamo-account,
+.rizamo-box .rizamo-radio,
+.rizamo-box .rizamo-check {
+	display: block;
+	margin: 4px 0;
+}
+
+.rizamo-box .rizamo-account__problem {
+	display: block;
+	margin: -2px 0 6px 24px;
+}
+
+.rizamo-box .rizamo-at input {
+	display: block;
+	margin-top: 4px;
+}
+
+.rizamo-box [hidden] {
+	display: none !important;
+}
+
+.rizamo-media {
+	align-items: center;
+	display: flex;
+	gap: 8px;
+	margin: 4px 0;
+}
+
+.rizamo-media__thumb {
+	border-radius: 2px;
+	height: 48px;
+	object-fit: cover;
+	width: 48px;
+}
+
+.rizamo-media__video {
+	font-size: 32px;
+	height: 32px;
+	width: 32px;
+}
+
+.rizamo-media__buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 12px;
+	margin-top: 6px;
+}
+
+.rizamo-caption {
+	margin-bottom: 16px;
+}
+
+.rizamo-box .rizamo-caption label {
+	display: block;
+	font-weight: 600;
+	margin-bottom: 4px;
+}
+
+.rizamo-box .rizamo-caption textarea {
+	width: 100%;
+}
+
+.rizamo-caption__meta {
+	align-items: center;
+	display: flex;
+	font-size: 12px;
+	justify-content: space-between;
+	margin-top: 4px;
+}
+
+.rizamo-count {
+	color: #646970;
+	font-variant-numeric: tabular-nums;
+}
+
+.rizamo-count.is-over {
+	color: #d63638;
+	font-weight: 600;
+}
+
+.rizamo-network-box {
+	border-left: 3px solid #dcdcde;
+	margin: 0 0 16px;
+	padding-left: 10px;
+}
+
+.rizamo-problems {
+	list-style: disc;
+	margin: 0 0 0 16px;
+}
+
+/* Posts list. */
+.column-rizamo {
+	width: 14em;
+}
+
+.rizamo-pills {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+
+.rizamo-pill {
+	background: #f0f0f1;
+	border-left: 3px solid #8c8f94;
+	border-radius: 2px;
+	color: #1d2327;
+	display: inline-block;
+	font-size: 11px;
+	line-height: 1.8;
+	padding: 0 6px;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+a.rizamo-pill:hover,
+a.rizamo-pill:focus {
+	background: #e0e0e2;
+	color: #1d2327;
+}
+
+.rizamo-pill.is-ok {
+	border-left-color: #00a32a;
+}
+
+.rizamo-pill.is-wait {
+	border-left-color: #dba617;
+}
+
+.rizamo-pill.is-bad {
+	border-left-color: #d63638;
+}
+
+/* Block editor panel: room between its groups. */
+.rizamo-panel .components-radio-control,
+.rizamo-panel .components-toggle-control,
+.rizamo-panel .components-checkbox-control {
+	margin-bottom: 12px;
+}
+
+.rizamo-panel .rizamo-caption .components-base-control {
+	margin-bottom: 0;
+}
+
+/* Classic box: columns when the box is wide, one column in a sidebar. */
+.rizamo-box .rizamo-grid {
+	display: grid;
+	gap: 0 24px;
+	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.rizamo-box .rizamo-grid--wide {
+	grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+}
+
+.rizamo-box .rizamo-captions {
+	display: grid;
+	gap: 0 24px;
+	grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+}
+
+.rizamo-box .rizamo-network-box {
+	max-width: 640px;
+}

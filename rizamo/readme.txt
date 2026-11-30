@@ -1,0 +1,141 @@
+=== Rizamo: Social Media Auto Post and Scheduler ===
+Contributors: rizamo
+Tags: auto post, social media scheduler, google business profile, tiktok, woocommerce
+Requires at least: 6.4
+Tested up to: 7.1
+Requires PHP: 7.4
+Stable tag: 1.0.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Auto post your posts and WooCommerce products to Instagram, Facebook, TikTok, Threads, LinkedIn, YouTube and Google Business, with a caption for each.
+
+== Description ==
+
+Publish a post or a product in WordPress, and it goes to your social accounts too: Instagram, Facebook, TikTok, Threads, LinkedIn, YouTube and Google Business Profile. Each network gets its own caption, made from the title, the excerpt and the link, and shortened to fit.
+
+Everything happens in the editor you already use. No other dashboard to open.
+
+= What it does =
+
+* **Shares when you publish.** Posts, pages, products or any public post type, as you choose. Scheduled posts share when they go live.
+* **A caption per network.** Prefilled from your template, with each network's character limit counted as that network counts it. Change any of them, or keep the defaults.
+* **The right time.** When the post is published, at the next free time in your posting queue, at a time you pick, or as a draft to check first.
+* **Images and videos.** The featured image by default, or any image or video from the media library.
+* **WooCommerce products.** The product's image, title, price and short description, with a Buy button on Google Business.
+* **Google Business Profile.** Posts appear on your Google listing with a Learn more, Buy, Book, Order or Call button.
+* **TikTok done right.** Posts go to the TikTok app as drafts you finish there, or post straight from WordPress once you answer TikTok's questions in the editor.
+* **YouTube.** Pick a video, say whether it is made for kids, and choose who can watch it.
+* **Clicks per network.** Each network's link can be a short link that counts its clicks, without cookies, so you see which network brings visits.
+* **Status in WordPress.** A Social column in your posts list and a panel in the editor show each network's status, with a link to the live post.
+* **Never posts twice.** Each post is sent in the background, and every call carries a key that makes a retry safe.
+
+= Free =
+
+The plugin is free and has no paid version. It works with [Rizamo](https://rizamo.com), a social media publishing service, which is free for 2 social accounts, with unlimited posts. More accounts are from $4 per account a month, billed by Rizamo. Nothing in the plugin is locked.
+
+= Works with =
+
+* The block editor, as a panel in the post's sidebar, and the classic editor, as a box.
+* WooCommerce's product screen.
+* Action Scheduler (part of WooCommerce) for background work when it is there, and WP-Cron when it is not.
+
+== Installation ==
+
+1. Install and activate the plugin from Plugins, Add New.
+2. [Create a free Rizamo account](https://app.rizamo.com/sign-up) and connect your social accounts.
+3. In Rizamo, open Developers and create an API key.
+4. In WordPress, open Settings, Rizamo, paste the key and save.
+5. Pick your brand, and tick the accounts new posts go to.
+6. Publish a post. It shares to those accounts, with the choices in its "Share on social media" panel.
+
+== Frequently Asked Questions ==
+
+= Do I need a Rizamo account? =
+
+Yes. Rizamo connects to each network and publishes for you. It is free for 2 social accounts, with no card.
+
+= Which networks can I post to? =
+
+Instagram (business and creator accounts), Facebook Pages, TikTok, Threads, LinkedIn (profiles and Pages), YouTube and Google Business Profile. X and Pinterest are coming.
+
+= How do I connect an account? =
+
+In Settings, Rizamo, under Social accounts, click the network. You log in on the network and come back. LinkedIn connects in the Rizamo web app, as LinkedIn asks.
+
+= What is a brand? =
+
+A brand groups the social accounts you post to, such as one brand per website or per client. Rizamo calls brands profiles.
+
+= Why does TikTok send a draft? =
+
+TikTok asks every app to show its choices before each post: who can see it, comments, Duet, Stitch and labels. With no answers, the post goes to the TikTok app as a draft and you finish it there. Answer them in the editor's panel to post straight from WordPress.
+
+= Why is YouTube not shared? =
+
+YouTube takes videos only. Choose a video in the panel's "Image or video", and say whether it is made for kids, which YouTube asks of every video.
+
+= Instagram says it needs an image. =
+
+Instagram and TikTok need an image or a video. Set a featured image, or choose one in the panel.
+
+= My site is on my computer or behind a password. Does it work? =
+
+Yes. When Rizamo cannot download the image from your site, the plugin sends the file itself, up to 64 MB.
+
+= Will it post my old posts? =
+
+No. Only posts published after you set it up share, and only once. Imported posts dated more than 2 days ago do not share on their own. To share an older post, open it and click "Share now".
+
+= Can I share a post again? =
+
+Yes. Open the post, change what you like in the panel, and click "Share again".
+
+= Where do I see if it worked? =
+
+The Social column in the posts list, and the panel in the editor. Each network shows Posted with a link, Scheduled, a draft in Rizamo, or what went wrong.
+
+= What if I delete the plugin? =
+
+Its settings and the social settings saved on your posts are removed. Posts already sent stay on the networks and in Rizamo.
+
+= Can I change the captions or the post Rizamo receives with code? =
+
+Yes: the filters `rizamo_caption_values`, `rizamo_default_caption`, `rizamo_share_on_publish` and `rizamo_post_body`.
+
+== External services ==
+
+This plugin connects to Rizamo, a social media publishing service run by Swonkie, Lda., to publish your posts on your social accounts. It needs Rizamo to work: without it, nothing is shared. Nothing is sent until you add your Rizamo API key in Settings, Rizamo.
+
+What is sent to Rizamo (api.rizamo.com), and when:
+
+* **When you save or test the API key, open the settings, or open the editor:** the API key, to read your brands, their social accounts, your plan and what one more account costs.
+* **When you connect an account:** the network and the brand, and the address of this site's settings page, where the network sends you back.
+* **When a post shares (on publish, or when you click Share now):** each network's caption, the post's link and title, the image or video (its address on your site, or the file itself when Rizamo cannot download it), its alternative text, the accounts, the time to post, and the choices you made for TikTok, YouTube and Google Business.
+* **With short links on:** the post's link, with the network as its UTM source.
+* **When you post to TikTok from WordPress:** the TikTok account, to read the choices TikTok allows it.
+* **While a share goes out, and when you open the post:** the ids of the posts Rizamo made, to read their status, links and clicks.
+
+Rizamo then publishes to the networks you chose, under their own terms. The plugin sends nothing about your site's visitors, adds nothing to your public pages, and does not track you.
+
+* Rizamo: [Terms of Service](https://rizamo.com/legal/terms/), [Privacy Policy](https://rizamo.com/legal/privacy/)
+
+The TikTok choices in the editor link to TikTok's [Music Usage Confirmation](https://www.tiktok.com/legal/page/global/music-usage-confirmation/en) and [Branded Content Policy](https://www.tiktok.com/legal/page/global/bc-policy/en), which TikTok asks people to agree to before posting. No data goes to TikTok from the plugin.
+
+== Screenshots ==
+
+1. Settings: your Rizamo key, the brand, its social accounts, and how posts share.
+2. The "Share on social media" panel in the block editor: accounts, when, the image, and a caption per network with its limit.
+3. TikTok's questions, YouTube's made-for-kids question and the Google Business button, in the panel.
+4. The Social column in the posts list: each network's status, linked to the live post.
+5. A WooCommerce product, with its price in each caption.
+
+== Changelog ==
+
+= 1.0.0 =
+* First version: shares posts and WooCommerce products to Instagram, Facebook, TikTok, Threads, LinkedIn, YouTube and Google Business through Rizamo.
+
+== Upgrade Notice ==
+
+= 1.0.0 =
+First version.

@@ -1,0 +1,270 @@
+<?php
+/**
+ * The plugin's settings and the account list it keeps for a few minutes.
+ *
+ * @package Rizamo
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Reads and writes the `rizamo_settings` option.
+ */
+class Rizamo_Settings {
+
+	const OPTION        = 'rizamo_settings';
+	const TOKEN_OPTION  = 'rizamo_site_token';
+	const ACCOUNTS_KEY  = 'rizamo_accounts_';
+	const PROFILES_KEY  = 'rizamo_profiles';
+	const CACHE_MINUTES = 5;
+
+	/**
+	 * True while the plugin itself writes the option, so the settings form's cleaning leaves it as it is.
+	 *
+	 * @var bool
+	 */
+	public static $writing = false;
+
+	/**
+	 * Saved settings merged over the defaults.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function all() {
+		$saved = get_option( self::OPTION, array() );
+		if ( ! is_array( $saved ) ) {
+			$saved = array();
+		}
+		return array_merge( self::defaults(), $saved );
+	}
+
+	/**
+	 * Settings of a new install.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function defaults() {
+		return array(
+			'api_key'          => '',
+			'profile_id'       => '',
+			'post_types'       => array( 'post', 'product' ),
+			'default_accounts' => array(),
+			'default_when'     => 'publish',
+			'template'         => "{title}\n\n{excerpt}\n\n{link}",
+			'product_template' => "{title}\n{price}\n\n{excerpt}\n\n{link}",
+			'short_links'      => true,
+		);
+	}
+
+	/**
+	 * One setting.
+	 *
+	 * @param string $name Setting name.
+	 * @return mixed
+	 */
+	public static function get( $name ) {
+		$all = self::all();
+		return isset( $all[ $name ] ) ? $all[ $name ] : null;
+	}
+
+	/**
+	 * Changes some settings and keeps the rest.
+	 *
+	 * @param array<string, mixed> $changes Settings to change.
+	 */
+	public static function update( $changes ) {
+		$saved = get_option( self::OPTION, array() );
+		if ( ! is_array( $saved ) ) {
+			$saved = array();
+		}
+		self::$writing = true;
+		update_option( self::OPTION, array_merge( $saved, $changes ), false );
+		self::$writing = false;
+	}
+
+	/**
+	 * The saved API key, or an empty string.
+	 *
+	 * @return string
+	 */
+	public static function api_key() {
+		return (string) self::get( 'api_key' );
+	}
+
+	/**
+	 * Whether the plugin has a key and a brand, so it can post.
+	 *
+	 * @return bool
+	 */
+	public static function is_ready() {
+		return '' !== self::api_key() && '' !== (string) self::get( 'profile_id' );
+	}
+
+	/**
+	 * Post types that share automatically when published.
+	 *
+	 * @return string[]
+	 */
+	public static function post_types() {
+		$types = self::get( 'post_types' );
+		return is_array( $types ) ? array_values( array_filter( array_map( 'strval', $types ) ) ) : array();
+	}
+
+	/**
+	 * A random token of this site, which keeps its idempotency keys apart from another site's with the same API key.
+	 *
+	 * @return string
+	 */
+	public static function site_token() {
+		$token = (string) get_option( self::TOKEN_OPTION, '' );
+		if ( '' === $token ) {
+			$token = strtolower( wp_generate_password( 12, false, false ) );
+			update_option( self::TOKEN_OPTION, $token, false );
+		}
+		return $token;
+	}
+
+	/**
+	 * Runs once when the plugin is activated.
+	 */
+	public static function activate() {
+		if ( false === get_option( self::OPTION, false ) ) {
+			add_option( self::OPTION, self::defaults(), '', false );
+		}
+		self::site_token();
+	}
+
+	/**
+	 * The brands the key reaches, kept for a few minutes.
+	 *
+	 * @param bool $fresh Ask Rizamo again instead of using the copy kept.
+	 * @return array<int, array<string, mixed>>|WP_Error
+	 */
+	public static function profiles( $fresh = false ) {
+		if ( ! $fresh ) {
+			$cached = get_transient( self::PROFILES_KEY );
+			if ( is_array( $cached ) ) {
+				return $cached;
+			}
+		}
+		$api      = new Rizamo_Api();
+		$profiles = $api->profiles();
+		if ( ! is_wp_error( $profiles ) ) {
+			set_transient( self::PROFILES_KEY, $profiles, self::CACHE_MINUTES * MINUTE_IN_SECONDS );
+		}
+		return $profiles;
+	}
+
+	/**
+	 * The chosen brand, or null.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	public static function profile() {
+		$profile_id = (string) self::get( 'profile_id' );
+		if ( '' === $profile_id ) {
+			return null;
+		}
+		$profiles = self::profiles();
+		if ( is_wp_error( $profiles ) ) {
+			return null;
+		}
+		foreach ( $profiles as $profile ) {
+			if ( isset( $profile['id'] ) && $profile['id'] === $profile_id ) {
+				return $profile;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * The chosen brand's social accounts, kept for a few minutes.
+	 *
+	 * @param bool $fresh Ask Rizamo again instead of using the copy kept.
+	 * @return array<int, array<string, mixed>>|WP_Error
+	 */
+	public static function accounts( $fresh = false ) {
+		$profile_id = (string) self::get( 'profile_id' );
+		if ( '' === $profile_id || '' === self::api_key() ) {
+			return array();
+		}
+		$cache_key = self::ACCOUNTS_KEY . md5( $profile_id );
+		if ( ! $fresh ) {
+			$cached = get_transient( $cache_key );
+			if ( is_array( $cached ) ) {
+				return $cached;
+			}
+		}
+		$api      = new Rizamo_Api();
+		$accounts = $api->accounts( $profile_id );
+		if ( is_wp_error( $accounts ) ) {
+			return $accounts;
+		}
+		$keep = array();
+		foreach ( $accounts as $account ) {
+			$keep[] = array(
+				'id'      => isset( $account['id'] ) ? (string) $account['id'] : '',
+				'network' => isset( $account['network'] ) ? (string) $account['network'] : '',
+				'handle'  => isset( $account['handle'] ) ? (string) $account['handle'] : '',
+				'name'    => isset( $account['name'] ) ? (string) $account['name'] : '',
+				'status'  => isset( $account['status'] ) ? (string) $account['status'] : '',
+				'billing' => isset( $account['billing'] ) ? (string) $account['billing'] : '',
+				'formats' => isset( $account['formats'] ) && is_array( $account['formats'] ) ? array_values( $account['formats'] ) : array(),
+			);
+		}
+		set_transient( $cache_key, $keep, self::CACHE_MINUTES * MINUTE_IN_SECONDS );
+		return $keep;
+	}
+
+	/**
+	 * One account of the chosen brand, or null.
+	 *
+	 * @param string $account_id Account id.
+	 * @return array<string, mixed>|null
+	 */
+	public static function account( $account_id ) {
+		$accounts = self::accounts();
+		if ( is_wp_error( $accounts ) ) {
+			return null;
+		}
+		foreach ( $accounts as $account ) {
+			if ( $account['id'] === $account_id ) {
+				return $account;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Forgets the brands and accounts kept, so the next read asks Rizamo.
+	 */
+	public static function clear_cache() {
+		delete_transient( self::PROFILES_KEY );
+		$profile_id = (string) self::get( 'profile_id' );
+		if ( '' !== $profile_id ) {
+			delete_transient( self::ACCOUNTS_KEY . md5( $profile_id ) );
+		}
+	}
+
+	/**
+	 * What to tell people about an account that cannot post right now, or an empty string.
+	 *
+	 * @param array<string, mixed> $account Account as accounts() keeps it.
+	 * @return string
+	 */
+	public static function account_problem( $account ) {
+		if ( 'disconnected' === $account['status'] ) {
+			return __( 'Disconnected: log in again in Rizamo.', 'rizamo' );
+		}
+		if ( 'awaiting_payment' === $account['billing'] ) {
+			return __( 'Waiting for payment in Rizamo.', 'rizamo' );
+		}
+		if ( 'paused' === $account['billing'] ) {
+			return __( 'Paused: your Rizamo plan does not cover it.', 'rizamo' );
+		}
+		if ( 'expiring' === $account['status'] ) {
+			return __( 'Log in again in Rizamo soon.', 'rizamo' );
+		}
+		return '';
+	}
+}
