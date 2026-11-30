@@ -61,13 +61,19 @@ class Rizamo_Api {
 	}
 
 	/**
-	 * A page of the web app, with `ref=wordpress` so Rizamo knows people came from the plugin.
+	 * A page of the web app, with UTM tags so Rizamo's sign-up attribution knows people came from the plugin.
 	 *
 	 * @param string $path Path such as `/developers`.
 	 * @return string
 	 */
 	public static function app_link( $path ) {
-		return add_query_arg( 'ref', 'wordpress', self::app_url() . $path );
+		return add_query_arg(
+			array(
+				'utm_source' => 'wordpress',
+				'utm_medium' => 'plugin',
+			),
+			self::app_url() . $path
+		);
 	}
 
 	/**
