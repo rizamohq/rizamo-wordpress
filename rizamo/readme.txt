@@ -2,7 +2,7 @@
 Contributors: rizamo
 Tags: auto post, social media scheduler, google business profile, tiktok, woocommerce
 Requires at least: 6.4
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 1.0.0
 License: GPLv2 or later
@@ -14,7 +14,7 @@ Auto post your posts and WooCommerce products to Instagram, Facebook, TikTok, Th
 
 Publish a post or a product in WordPress, and it goes to your social accounts too: Instagram, Facebook, TikTok, Threads, LinkedIn, YouTube and Google Business Profile. Each network gets its own caption, made from the title, the excerpt and the link, and shortened to fit.
 
-Everything happens in the editor you already use. No other dashboard to open.
+Once it is set up, sharing happens in the editor you already use. Setup needs a free Rizamo account, where you create an API key once. Social accounts connect from the plugin's settings, except LinkedIn, which connects in the Rizamo web app, as LinkedIn asks.
 
 = What it does =
 
@@ -43,10 +43,10 @@ The plugin is free and has no paid version. It works with [Rizamo](https://rizam
 == Installation ==
 
 1. Install and activate the plugin from Plugins, Add New.
-2. [Create a free Rizamo account](https://app.rizamo.com/sign-up) and connect your social accounts.
+2. [Create a free Rizamo account](https://app.rizamo.com/sign-up).
 3. In Rizamo, open Developers and create an API key.
 4. In WordPress, open Settings, Rizamo, paste the key and save.
-5. Pick your brand, and tick the accounts new posts go to.
+5. Pick your brand. Under Social accounts, click a network to connect it (LinkedIn connects in the Rizamo web app), then tick the accounts new posts go to.
 6. Publish a post. It shares to those accounts, with the choices in its "Share on social media" panel.
 
 == Frequently Asked Questions ==
