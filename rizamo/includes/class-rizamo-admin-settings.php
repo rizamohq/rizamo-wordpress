@@ -93,21 +93,57 @@ class Rizamo_Admin_Settings {
 	}
 
 	/**
-	 * Cleans the settings form. A new API key is tested first, and kept only when Rizamo takes it.
+	 * Cleans every write of the settings, field by field. A submission of the settings form is read first: a new
+	 * API key is tested, and kept only when Rizamo takes it, and only the sections the form showed change.
 	 *
 	 * @param mixed $input Submitted settings.
 	 * @return array<string, mixed>
 	 */
 	public static function sanitize( $input ) {
-		// Only the settings form is cleaned here. The plugin's own writes, and WordPress's second pass when it adds
-		// the option for the first time, pass the settings as they are.
-		if ( ( Rizamo_Settings::$writing || empty( $input['form'] ) ) && is_array( $input ) ) {
-			unset( $input['form'] );
-			return $input;
-		}
-		$old   = Rizamo_Settings::all();
-		$out   = $old;
 		$input = is_array( $input ) ? $input : array();
+		// The plugin's own writes and WordPress's second pass, when it adds the option for the first time, carry no
+		// form marker. They skip the form's steps, and are cleaned below like any other write.
+		if ( ! Rizamo_Settings::$writing && ! empty( $input['form'] ) ) {
+			$input = self::read_form( $input );
+		}
+		return self::clean( $input );
+	}
+
+	/**
+	 * Keeps the known settings only, each cleaned to its type, over the saved ones.
+	 *
+	 * @param array<string, mixed> $input Settings to keep.
+	 * @return array<string, mixed>
+	 */
+	private static function clean( $input ) {
+		$in       = array_merge( Rizamo_Settings::all(), $input );
+		$defaults = Rizamo_Settings::defaults();
+		$types    = is_array( $in['post_types'] ) ? array_filter( $in['post_types'], 'is_string' ) : array();
+		$accounts = is_array( $in['default_accounts'] ) ? $in['default_accounts'] : array();
+		$when     = is_string( $in['default_when'] ) ? sanitize_key( $in['default_when'] ) : '';
+		$out      = array(
+			'api_key'          => is_string( $in['api_key'] ) ? trim( sanitize_text_field( $in['api_key'] ) ) : '',
+			'profile_id'       => Rizamo_Post_Data::clean_id( $in['profile_id'] ),
+			'post_types'       => array_values( array_filter( array_map( 'sanitize_key', $types ) ) ),
+			'default_accounts' => array_values( array_filter( array_map( array( 'Rizamo_Post_Data', 'clean_id' ), $accounts ) ) ),
+			'default_when'     => in_array( $when, array( 'publish', 'queue', 'draft' ), true ) ? $when : 'publish',
+			'short_links'      => ! empty( $in['short_links'] ),
+		);
+		foreach ( array( 'template', 'product_template' ) as $field ) {
+			$out[ $field ] = is_string( $in[ $field ] ) ? substr( sanitize_textarea_field( $in[ $field ] ), 0, 5000 ) : $defaults[ $field ];
+		}
+		return $out;
+	}
+
+	/**
+	 * Reads a submission of the settings form: tests a new API key, and changes the sections the form showed.
+	 *
+	 * @param array<string, mixed> $input Submitted settings.
+	 * @return array<string, mixed>
+	 */
+	private static function read_form( $input ) {
+		$old = Rizamo_Settings::all();
+		$out = $old;
 
 		$key         = isset( $input['api_key'] ) ? trim( sanitize_text_field( $input['api_key'] ) ) : '';
 		$new_profile = isset( $input['profile_id'] ) ? Rizamo_Post_Data::clean_id( $input['profile_id'] ) : $old['profile_id'];
