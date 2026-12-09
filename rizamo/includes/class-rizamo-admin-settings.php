@@ -121,18 +121,20 @@ class Rizamo_Admin_Settings {
 		$types    = is_array( $in['post_types'] ) ? array_filter( $in['post_types'], 'is_string' ) : array();
 		$accounts = is_array( $in['default_accounts'] ) ? $in['default_accounts'] : array();
 		$when     = is_string( $in['default_when'] ) ? sanitize_key( $in['default_when'] ) : '';
-		$out      = array(
+		$template = static function ( $field ) use ( $in, $defaults ) {
+			return is_string( $in[ $field ] ) ? substr( sanitize_textarea_field( $in[ $field ] ), 0, 5000 ) : $defaults[ $field ];
+		};
+		// In the order of Rizamo_Settings::defaults(), so clean settings come back exactly as they went in.
+		return array(
 			'api_key'          => is_string( $in['api_key'] ) ? trim( sanitize_text_field( $in['api_key'] ) ) : '',
 			'profile_id'       => Rizamo_Post_Data::clean_id( $in['profile_id'] ),
 			'post_types'       => array_values( array_filter( array_map( 'sanitize_key', $types ) ) ),
 			'default_accounts' => array_values( array_filter( array_map( array( 'Rizamo_Post_Data', 'clean_id' ), $accounts ) ) ),
 			'default_when'     => in_array( $when, array( 'publish', 'queue', 'draft' ), true ) ? $when : 'publish',
+			'template'         => $template( 'template' ),
+			'product_template' => $template( 'product_template' ),
 			'short_links'      => ! empty( $in['short_links'] ),
 		);
-		foreach ( array( 'template', 'product_template' ) as $field ) {
-			$out[ $field ] = is_string( $in[ $field ] ) ? substr( sanitize_textarea_field( $in[ $field ] ), 0, 5000 ) : $defaults[ $field ];
-		}
-		return $out;
 	}
 
 	/**
