@@ -103,8 +103,9 @@ class Rizamo_Admin_Settings {
 	public static function sanitize( $input ) {
 		$input = is_array( $input ) ? $input : array();
 		// The plugin's own writes and WordPress's second pass, when it adds the option for the first time, carry no
-		// form marker. They skip the form's steps, and are cleaned below like any other write.
-		if ( ! Rizamo_Settings::$writing && ! empty( $input['form'] ) ) {
+		// form marker. They skip the form's steps, and are cleaned below like any other write. So does a write outside
+		// wp-admin that copies the marker: the form's steps need wp-admin's functions.
+		if ( ! Rizamo_Settings::$writing && ! empty( $input['form'] ) && function_exists( 'add_settings_error' ) ) {
 			$input = self::read_form( $input );
 		}
 		return self::clean( $input );
@@ -135,7 +136,12 @@ class Rizamo_Admin_Settings {
 			return is_string( $value ) ? trim( sanitize_text_field( $value ) ) : null;
 		};
 		$id      = static function ( $value ) {
-			return is_string( $value ) ? Rizamo_Post_Data::clean_id( $value ) : null;
+			if ( ! is_string( $value ) ) {
+				return null;
+			}
+			$clean = Rizamo_Post_Data::clean_id( $value );
+			// An empty id clears the brand; one that is not an id keeps the saved brand.
+			return '' === $value || '' !== $clean ? $clean : null;
 		};
 		$keys    = static function ( $value ) {
 			return is_array( $value ) ? array_values( array_filter( array_map( 'sanitize_key', array_filter( $value, 'is_string' ) ) ) ) : null;

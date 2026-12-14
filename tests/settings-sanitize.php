@@ -71,7 +71,7 @@ $forged = Rizamo_Admin_Settings::sanitize(
 		'unknown'          => '1',
 	)
 );
-check( 'a submission without the form marker is cleaned', 'key' === $forged['api_key'] && '' === $forged['profile_id'] && array( 'postscript' ) === $forged['post_types'] && array( 'acc_2' ) === $forged['default_accounts'] && 'xhi' === $forged['template'] );
+check( 'a submission without the form marker is cleaned', 'key' === $forged['api_key'] && 'prof_123' === $forged['profile_id'] && array( 'postscript' ) === $forged['post_types'] && array( 'acc_2' ) === $forged['default_accounts'] && 'xhi' === $forged['template'] );
 check( 'a When that is not one of the three keeps the saved one', 'queue' === $forged['default_when'] );
 check( 'unknown fields are dropped', ! isset( $forged['unknown'] ) && ! isset( $forged['form'] ) );
 check( 'fields it leaves out keep their saved value', '{title}' === $forged['product_template'] && false === $forged['short_links'] );
@@ -101,6 +101,18 @@ $GLOBALS['rizamo_test_options']['rizamo_settings'] = array_merge( $saved, array(
 $fallback = Rizamo_Admin_Settings::sanitize( array( 'default_when' => 'later' ) );
 check( 'with nothing valid written or saved, a field takes its default', 'publish' === $fallback['default_when'] && Rizamo_Settings::defaults()['template'] === $fallback['template'] );
 $GLOBALS['rizamo_test_options']['rizamo_settings'] = array_merge( $saved, array( 'default_when' => 'draft' ) );
+
+$outside = Rizamo_Admin_Settings::sanitize( array( 'form' => '1', 'api_key' => 'rz_live_new', 'sharing_shown' => '1' ) );
+check( 'the form marker outside wp-admin is cleaned like any write, without the form\'s steps', 'rz_live_new' === $outside['api_key'] && array( 'post' ) === $outside['post_types'] && ! isset( $outside['form'] ) );
+$cleared = Rizamo_Admin_Settings::sanitize( array( 'profile_id' => '' ) );
+check( 'an empty brand clears it', '' === $cleared['profile_id'] );
+
+if ( ! function_exists( 'add_settings_error' ) ) {
+	// wp-admin's function, defined only from here on, so the form's steps run below.
+	function add_settings_error( $setting, $code, $message, $type = 'error' ) {
+		$GLOBALS['rizamo_test_notices'][] = $message;
+	}
+}
 
 $form = Rizamo_Admin_Settings::sanitize(
 	array(
