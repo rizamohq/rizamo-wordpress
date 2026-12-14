@@ -5,7 +5,8 @@ Auto post your WordPress posts and WooCommerce products to Instagram, Facebook, 
 Free for 2 social accounts, with unlimited posts, profiles, seats and agents, and the API and MCP included. No card.
 
 - The plugin is in [`rizamo/`](rizamo/), with its WordPress.org readme in [`rizamo/readme.txt`](rizamo/readme.txt).
-- Install: upload the zip under Plugins, Add New, Upload Plugin, then add a Rizamo API key under Settings, Rizamo.
+- Install: search for Rizamo under Plugins, Add New ([wordpress.org/plugins/rizamo](https://wordpress.org/plugins/rizamo/)), then add a Rizamo API key under Settings, Rizamo.
+- Release: raise `Version` in `rizamo/rizamo.php` and `Stable tag` in `rizamo/readme.txt`, merge, then push a tag with that version (such as `1.0.1`). The Release workflow publishes it to WordPress.org with the banner, icon and screenshots in [`.wordpress-org/`](.wordpress-org/).
 - Docs: [docs.rizamo.com](https://docs.rizamo.com). Issues and ideas: GitHub issues on this repository.
 
 GPL-2.0-or-later.
