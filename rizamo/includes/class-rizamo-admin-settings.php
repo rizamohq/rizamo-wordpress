@@ -20,7 +20,8 @@ class Rizamo_Admin_Settings {
 	 */
 	public static function init() {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
-		add_action( 'admin_init', array( __CLASS__, 'register' ) );
+		// On init, not admin_init, so writes from REST, WP-Cron, WP-CLI and the front end are cleaned too.
+		add_action( 'init', array( __CLASS__, 'register' ) );
 		add_action( 'admin_post_rizamo_test', array( __CLASS__, 'test' ) );
 		add_action( 'admin_post_rizamo_connect', array( __CLASS__, 'connect' ) );
 		add_action( 'admin_post_rizamo_disconnect', array( __CLASS__, 'disconnect' ) );
@@ -102,38 +103,72 @@ class Rizamo_Admin_Settings {
 	public static function sanitize( $input ) {
 		$input = is_array( $input ) ? $input : array();
 		// The plugin's own writes and WordPress's second pass, when it adds the option for the first time, carry no
-		// form marker. They skip the form's steps, and are cleaned below like any other write.
-		if ( ! Rizamo_Settings::$writing && ! empty( $input['form'] ) ) {
+		// form marker. They skip the form's steps, and are cleaned below like any other write. So does a write outside
+		// wp-admin that copies the marker: the form's steps need wp-admin's functions.
+		if ( ! Rizamo_Settings::$writing && ! empty( $input['form'] ) && function_exists( 'add_settings_error' ) ) {
 			$input = self::read_form( $input );
 		}
 		return self::clean( $input );
 	}
 
 	/**
-	 * Keeps the known settings only, each cleaned to its type, over the saved ones.
+	 * Keeps the known settings only, each cleaned to its type. Each field takes the first valid value of what is
+	 * written, what is saved and the default, so a bad value never turns a setting into another one (such as a
+	 * Rizamo draft into posting on publish).
 	 *
 	 * @param array<string, mixed> $input Settings to keep.
 	 * @return array<string, mixed>
 	 */
 	private static function clean( $input ) {
-		$in       = array_merge( Rizamo_Settings::all(), $input );
-		$defaults = Rizamo_Settings::defaults();
-		$types    = is_array( $in['post_types'] ) ? array_filter( $in['post_types'], 'is_string' ) : array();
-		$accounts = is_array( $in['default_accounts'] ) ? $in['default_accounts'] : array();
-		$when     = is_string( $in['default_when'] ) ? sanitize_key( $in['default_when'] ) : '';
-		$template = static function ( $field ) use ( $in, $defaults ) {
-			return is_string( $in[ $field ] ) ? substr( sanitize_textarea_field( $in[ $field ] ), 0, 5000 ) : $defaults[ $field ];
+		$sources = array( $input, Rizamo_Settings::all(), Rizamo_Settings::defaults() );
+		$pick    = static function ( $field, $clean ) use ( $sources ) {
+			foreach ( $sources as $source ) {
+				if ( array_key_exists( $field, $source ) ) {
+					$value = $clean( $source[ $field ] );
+					if ( null !== $value ) {
+						return $value;
+					}
+				}
+			}
+			return null;
+		};
+		$text    = static function ( $value ) {
+			return is_string( $value ) ? trim( sanitize_text_field( $value ) ) : null;
+		};
+		$id      = static function ( $value ) {
+			if ( ! is_string( $value ) ) {
+				return null;
+			}
+			$clean = Rizamo_Post_Data::clean_id( $value );
+			// An empty id clears the brand; one that is not an id keeps the saved brand.
+			return '' === $value || '' !== $clean ? $clean : null;
+		};
+		$keys    = static function ( $value ) {
+			return is_array( $value ) ? array_values( array_filter( array_map( 'sanitize_key', array_filter( $value, 'is_string' ) ) ) ) : null;
+		};
+		$ids     = static function ( $value ) {
+			return is_array( $value ) ? array_values( array_filter( array_map( array( 'Rizamo_Post_Data', 'clean_id' ), $value ) ) ) : null;
+		};
+		$when    = static function ( $value ) {
+			$value = is_string( $value ) ? sanitize_key( $value ) : '';
+			return in_array( $value, array( 'publish', 'queue', 'draft' ), true ) ? $value : null;
+		};
+		$caption = static function ( $value ) {
+			return is_string( $value ) ? substr( sanitize_textarea_field( $value ), 0, 5000 ) : null;
+		};
+		$flag    = static function ( $value ) {
+			return is_scalar( $value ) || null === $value ? ! empty( $value ) : null;
 		};
 		// In the order of Rizamo_Settings::defaults(), so clean settings come back exactly as they went in.
 		return array(
-			'api_key'          => is_string( $in['api_key'] ) ? trim( sanitize_text_field( $in['api_key'] ) ) : '',
-			'profile_id'       => Rizamo_Post_Data::clean_id( $in['profile_id'] ),
-			'post_types'       => array_values( array_filter( array_map( 'sanitize_key', $types ) ) ),
-			'default_accounts' => array_values( array_filter( array_map( array( 'Rizamo_Post_Data', 'clean_id' ), $accounts ) ) ),
-			'default_when'     => in_array( $when, array( 'publish', 'queue', 'draft' ), true ) ? $when : 'publish',
-			'template'         => $template( 'template' ),
-			'product_template' => $template( 'product_template' ),
-			'short_links'      => ! empty( $in['short_links'] ),
+			'api_key'          => $pick( 'api_key', $text ),
+			'profile_id'       => $pick( 'profile_id', $id ),
+			'post_types'       => $pick( 'post_types', $keys ),
+			'default_accounts' => $pick( 'default_accounts', $ids ),
+			'default_when'     => $pick( 'default_when', $when ),
+			'template'         => $pick( 'template', $caption ),
+			'product_template' => $pick( 'product_template', $caption ),
+			'short_links'      => $pick( 'short_links', $flag ),
 		);
 	}
 
@@ -184,13 +219,16 @@ class Rizamo_Admin_Settings {
 		}
 
 		if ( isset( $input['sharing_shown'] ) ) {
-			$types              = isset( $input['post_types'] ) && is_array( $input['post_types'] ) ? array_map( 'sanitize_key', $input['post_types'] ) : array();
-			$out['post_types']  = array_values( array_intersect( $types, Rizamo_Post_Data::shareable_types() ) );
-			$when               = isset( $input['default_when'] ) ? sanitize_key( $input['default_when'] ) : 'publish';
-			$out['default_when'] = in_array( $when, array( 'publish', 'queue', 'draft' ), true ) ? $when : 'publish';
+			// No post_types means every box was unticked; a value that is not a list keeps the saved types.
+			if ( ! isset( $input['post_types'] ) || is_array( $input['post_types'] ) ) {
+				$types             = isset( $input['post_types'] ) ? array_map( 'sanitize_key', array_filter( $input['post_types'], 'is_string' ) ) : array();
+				$out['post_types'] = array_values( array_intersect( $types, Rizamo_Post_Data::shareable_types() ) );
+			}
+			$when                = isset( $input['default_when'] ) && is_string( $input['default_when'] ) ? sanitize_key( $input['default_when'] ) : '';
+			$out['default_when'] = in_array( $when, array( 'publish', 'queue', 'draft' ), true ) ? $when : $old['default_when'];
 			$out['short_links']  = ! empty( $input['short_links'] );
 			foreach ( array( 'template', 'product_template' ) as $field ) {
-				if ( isset( $input[ $field ] ) ) {
+				if ( isset( $input[ $field ] ) && is_string( $input[ $field ] ) ) {
 					$out[ $field ] = substr( sanitize_textarea_field( $input[ $field ] ), 0, 5000 );
 				}
 			}
