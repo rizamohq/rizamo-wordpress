@@ -4,7 +4,7 @@ Tags: auto post, social media scheduler, google business profile, tiktok, woocom
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -132,10 +132,17 @@ The TikTok choices in the editor link to TikTok's [Music Usage Confirmation](htt
 
 == Changelog ==
 
+= 1.0.1 =
+* Settings are cleaned on every save, including saves from the REST API, WP-CLI and cron, not only the settings page.
+* A setting saved with a value that is not valid keeps its saved value instead of going back to the default.
+
 = 1.0.0 =
 * First version: shares posts and WooCommerce products to Instagram, Facebook, TikTok, Threads, LinkedIn, YouTube and Google Business through Rizamo.
 
 == Upgrade Notice ==
+
+= 1.0.1 =
+Safer settings saving.
 
 = 1.0.0 =
 First version.
