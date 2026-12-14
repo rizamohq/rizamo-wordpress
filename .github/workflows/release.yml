@@ -1,0 +1,36 @@
+name: Release
+
+# A tag such as 1.0.1 publishes that version to WordPress.org: the plugin to
+# trunk and tags/<version>, and .wordpress-org/ (banner, icon, screenshots) to
+# assets. The tag must match the plugin's Version and the readme's Stable tag.
+# SVN_PASSWORD is the WordPress.org account's SVN password (profile, Account &
+# Security), set only by Paulo.
+
+on:
+  push:
+    tags: ["*"]
+
+permissions:
+  contents: read
+
+jobs:
+  wordpress-org:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag matches the plugin version
+        run: |
+          v="$GITHUB_REF_NAME"
+          grep -Eq "^ \* Version: +${v}$" rizamo/rizamo.php || { echo "rizamo.php Version is not $v"; exit 1; }
+          grep -Eq "^Stable tag: ${v}$" rizamo/readme.txt || { echo "readme.txt Stable tag is not $v"; exit 1; }
+      - name: Plugin Check
+        uses: wordpress/plugin-check-action@v1
+        with:
+          build-dir: rizamo
+      - name: Publish to WordPress.org
+        uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2 # 2.3.0
+        env:
+          SVN_USERNAME: rizamo
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: rizamo
+          BUILD_DIR: rizamo
