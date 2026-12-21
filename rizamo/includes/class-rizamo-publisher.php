@@ -526,7 +526,13 @@ class Rizamo_Publisher {
 		$link    = self::link_for( $share, $network );
 		$text    = isset( $share['captions'][ $network ] ) ? (string) $share['captions'][ $network ] : '';
 		if ( '' !== $share['link'] && $link !== $share['link'] ) {
-			$text = self::replace_links( $text, self::link_forms( $share ), $link );
+			$short = self::replace_links( $text, self::link_forms( $share ), $link );
+			// A short link can be longer than the address of a site with a short name: the post's own link stays when
+			// only that keeps the caption within the network's limit.
+			$limit = Rizamo_Networks::limit( $network, '' === $share['media']['id'] ? '' : $share['media']['type'] );
+			if ( Rizamo_Networks::length( $network, $short ) <= $limit || Rizamo_Networks::length( $network, $text ) > $limit ) {
+				$text = $short;
+			}
 		}
 
 		$media_ok = '' !== $share['media']['id'] && Rizamo_Networks::takes_media( $network, $share['media']['type'] );
@@ -708,6 +714,8 @@ class Rizamo_Publisher {
 			$target['status'] = isset( $first['status'] ) ? (string) $first['status'] : '';
 			$target['url']    = isset( $first['url'] ) ? (string) $first['url'] : '';
 			$target['error']  = isset( $first['error'] ) ? (string) $first['error'] : '';
+			// Why it is held back: an X post the team's balance does not cover, or an account at its daily limit.
+			$target['held'] = isset( $first['waiting'] ) ? (string) $first['waiting'] : '';
 			if ( isset( $first['options']['tiktok']['draft'] ) && $first['options']['tiktok']['draft'] ) {
 				$target['tiktok_draft'] = true;
 			}
@@ -1111,11 +1119,20 @@ class Rizamo_Publisher {
 				return $out;
 			case 'publishing':
 				$out['label'] = __( 'Posting now', 'rizamo' );
+				if ( ! empty( $target['held'] ) ) {
+					$out['label']  = __( 'Waiting', 'rizamo' );
+					$out['detail'] = trim( $out['detail'] . ' ' . $target['held'] );
+				}
 				return $out;
 		}
 		if ( 'draft' === $target['post_status'] ) {
 			$out['tone']  = 'off';
 			$out['label'] = __( 'Draft in Rizamo', 'rizamo' );
+			return $out;
+		}
+		if ( ! empty( $target['held'] ) ) {
+			$out['label']  = __( 'Waiting for your Rizamo balance', 'rizamo' );
+			$out['detail'] = trim( $out['detail'] . ' ' . $target['held'] );
 			return $out;
 		}
 		if ( '' !== $target['scheduled_at'] ) {

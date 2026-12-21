@@ -145,6 +145,7 @@ class Rizamo_Rest {
 			'settingsUrl'  => admin_url( 'options-general.php?page=rizamo' ),
 			'appUrl'       => Rizamo_Api::app_url(),
 			'timezone'     => wp_timezone_string(),
+			'xPrices'      => null,
 		);
 		if ( ! $data['configured'] ) {
 			return $data;
@@ -174,6 +175,7 @@ class Rizamo_Rest {
 				'live'        => (bool) Rizamo_Networks::get( $account['network'] )['live'],
 			);
 		}
+		$data['xPrices'] = Rizamo_Settings::x_prices();
 		return $data;
 	}
 

@@ -16,6 +16,7 @@ class Rizamo_Settings {
 	const TOKEN_OPTION  = 'rizamo_site_token';
 	const ACCOUNTS_KEY  = 'rizamo_accounts_';
 	const PROFILES_KEY  = 'rizamo_profiles';
+	const X_PRICES_KEY  = 'rizamo_x_prices';
 	const CACHE_MINUTES = 5;
 
 	/**
@@ -236,10 +237,83 @@ class Rizamo_Settings {
 	}
 
 	/**
+	 * What a post on X costs the team's Rizamo balance, in US dollars, as Rizamo answers it: with text alone (`post`) and
+	 * with a link (`link`). Kept for a day. Null without an X account in the brand, or when Rizamo does not say.
+	 *
+	 * @return array{post: float, link: float}|null
+	 */
+	public static function x_prices() {
+		$accounts   = self::accounts();
+		$account_id = '';
+		foreach ( is_wp_error( $accounts ) ? array() : $accounts as $account ) {
+			if ( 'x' === $account['network'] ) {
+				$account_id = $account['id'];
+				break;
+			}
+		}
+		if ( '' === $account_id ) {
+			return null;
+		}
+		$cached = get_transient( self::X_PRICES_KEY );
+		if ( is_array( $cached ) ) {
+			return empty( $cached ) ? null : $cached;
+		}
+		$api    = new Rizamo_Api();
+		$prices = array();
+		$texts  = array(
+			'post' => 'Rizamo',
+			'link' => 'https://rizamo.com',
+		);
+		foreach ( $texts as $kind => $text ) {
+			// Checks a sample, creates nothing.
+			$checked = $api->validate_post(
+				array(
+					'profileId' => (string) self::get( 'profile_id' ),
+					'text'      => $text,
+					'targets'   => array( array( 'accountId' => $account_id ) ),
+				)
+			);
+			if ( is_wp_error( $checked ) || ! isset( $checked['targets'][0]['cost']['usd'] ) ) {
+				$prices = array();
+				break;
+			}
+			$prices[ $kind ] = (float) $checked['targets'][0]['cost']['usd'];
+		}
+		set_transient( self::X_PRICES_KEY, $prices, $prices ? DAY_IN_SECONDS : self::CACHE_MINUTES * MINUTE_IN_SECONDS );
+		return $prices ? $prices : null;
+	}
+
+	/**
+	 * A price in US dollars, to the cent or, where it has one, the tenth of a cent: $0.23, $0.018.
+	 *
+	 * @param float $usd Dollars.
+	 * @return string
+	 */
+	public static function dollars( $usd ) {
+		$cents = round( $usd * 100, 4 );
+		return '$' . number_format( $usd, abs( $cents - round( $cents ) ) < 0.0001 ? 2 : 3, '.', '' );
+	}
+
+	/**
+	 * What X costs, in words.
+	 *
+	 * @return string
+	 */
+	public static function x_cost_text() {
+		$prices = self::x_prices();
+		if ( ! $prices ) {
+			return __( 'X charges for each post, more with a link. It is paid from your Rizamo balance.', 'rizamo' );
+		}
+		/* translators: 1: a price such as $0.018, 2: a price such as $0.23. */
+		return sprintf( __( 'X charges for each post, paid from your Rizamo balance: %1$s, or %2$s with a link.', 'rizamo' ), self::dollars( $prices['post'] ), self::dollars( $prices['link'] ) );
+	}
+
+	/**
 	 * Forgets the brands and accounts kept, so the next read asks Rizamo.
 	 */
 	public static function clear_cache() {
 		delete_transient( self::PROFILES_KEY );
+		delete_transient( self::X_PRICES_KEY );
 		$profile_id = (string) self::get( 'profile_id' );
 		if ( '' !== $profile_id ) {
 			delete_transient( self::ACCOUNTS_KEY . md5( $profile_id ) );

@@ -7,10 +7,16 @@
 ( function ( window ) {
 	'use strict';
 
+	var __ = window.wp.i18n.__;
+	var sprintf = window.wp.i18n.sprintf;
 	var config = window.rizamoEditor || {};
 	var NETWORKS = config.networks || {};
 	var EMOJI = /\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|‍|️|⃣/u;
 	var EXCERPT_WORDS = 55;
+	var X_LINK_LENGTH = 23;
+	// The links X finds, as class-rizamo-networks.php reads them: no lookbehind, which older browsers do not take.
+	var X_LINKS = /(?:^|[^@A-Za-z0-9_.\-/])(https?:\/\/[^\s<>"]+|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:(?:com|net|org|edu|gov|mil|int|info|biz|name|pro|app|dev|xyz|online|site|store|shop|tech|blog|news|live|link|page|club|top|art|design|agency|studio|media|cloud|email|io|ai|co|tv|me|ly|gg)(?![a-z0-9-])(?:\/[^\s<>"]*)?|[a-z]{2}\/[^\s<>"]+))/giu;
+	var segmenter = window.Intl && window.Intl.Segmenter ? new window.Intl.Segmenter( undefined, { granularity: 'grapheme' } ) : null;
 
 	function utf8Bytes( code ) {
 		if ( code < 0x80 ) {
@@ -20,6 +26,46 @@
 			return 2;
 		}
 		return code < 0x10000 ? 3 : 4;
+	}
+
+	// A text's characters as a person sees them: a flag, or an emoji with a skin tone, is one.
+	function graphemes( text ) {
+		return segmenter
+			? Array.from( segmenter.segment( text ), function ( part ) {
+				return part.segment;
+			} )
+			: Array.from( text );
+	}
+
+	function xLinks( text ) {
+		return Array.from( text.matchAll( X_LINKS ), function ( match ) {
+			return match[ 1 ].replace( /[).,!?;:'"]+$/, '' );
+		} );
+	}
+
+	// X counts a link as 23, an emoji as 2, and a character as 1 in most scripts and 2 in the rest.
+	function weighted( text ) {
+		var rest = text.normalize( 'NFC' );
+		var total = 0;
+		xLinks( rest ).forEach( function ( link ) {
+			// A function, so a "$&" in the address is not read as a pattern.
+			rest = rest.replace( link, function () {
+				return ' ';
+			} );
+			total += X_LINK_LENGTH - 1;
+		} );
+		graphemes( rest ).forEach( function ( seen ) {
+			if ( EMOJI.test( seen ) ) {
+				total += 2;
+				return;
+			}
+			Array.from( seen ).forEach( function ( c ) {
+				var code = c.codePointAt( 0 );
+				var light = code <= 4351 || ( code >= 8192 && code <= 8205 ) || ( code >= 8208 && code <= 8223 ) || ( code >= 8242 && code <= 8247 );
+				total += light ? 1 : 2;
+			} );
+		} );
+		return total;
 	}
 
 	/**
@@ -43,6 +89,10 @@
 				return chars.reduce( function ( n, c ) {
 					return n + ( EMOJI.test( c ) ? utf8Bytes( c.codePointAt( 0 ) ) : 1 );
 				}, 0 );
+			case 'graphemes':
+				return graphemes( text || '' ).length;
+			case 'weighted':
+				return weighted( text || '' );
 			default:
 				return chars.length;
 		}
@@ -60,7 +110,10 @@
 		if ( ! rules ) {
 			return 5000;
 		}
-		return 'image' === mediaType ? rules.limitPhoto : rules.limit;
+		if ( 'image' === mediaType ) {
+			return rules.limitImage;
+		}
+		return 'video' === mediaType ? rules.limitVideo : rules.limit;
 	}
 
 	/**
@@ -152,7 +205,36 @@
 		return text;
 	}
 
+	function dollars( usd ) {
+		var cents = Math.round( usd * 1000 ) / 10;
+		return '$' + usd.toFixed( cents === Math.round( cents ) ? 2 : 3 );
+	}
+
+	/**
+	 * What a caption costs on X, in words. X charges more for an address written with http:// or https://.
+	 *
+	 * @param {string}      text   Caption.
+	 * @param {Object|null} prices `post` and `link` in US dollars, or null when Rizamo did not say.
+	 * @param {string}      type   'image' when the post has one: X also charges for its alt text.
+	 * @return {string} The cost.
+	 */
+	function xCost( text, prices, type ) {
+		if ( ! prices ) {
+			return __( 'X charges for each post, more with a link. It is paid from your Rizamo balance.', 'rizamo' );
+		}
+		var linked = xLinks( text || '' ).some( function ( link ) {
+			return /^https?:\/\//i.test( link );
+		} );
+		var cost = linked
+			/* translators: %s: a price such as $0.23. */
+			? sprintf( __( '%s from your Rizamo balance, as X charges more for a post with a link.', 'rizamo' ), dollars( prices.link ) )
+			/* translators: %s: a price such as $0.018. */
+			: sprintf( __( '%s from your Rizamo balance, as X charges for each post.', 'rizamo' ), dollars( prices.post ) );
+		return 'image' === type ? cost + ' ' + __( 'Alt text on the image adds less than a cent.', 'rizamo' ) : cost;
+	}
+
 	window.rizamoCaptions = {
+		xCost: xCost,
 		count: count,
 		limit: limit,
 		plain: plain,

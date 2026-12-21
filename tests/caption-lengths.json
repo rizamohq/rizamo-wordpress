@@ -1,0 +1,182 @@
+[
+  {
+    "text": "",
+    "x": 0,
+    "bluesky": 0,
+    "telegram": 0,
+    "threads": 0,
+    "youtube": 0,
+    "xLink": false
+  },
+  {
+    "text": "Hello world",
+    "x": 11,
+    "bluesky": 11,
+    "telegram": 11,
+    "threads": 11,
+    "youtube": 11,
+    "xLink": false
+  },
+  {
+    "text": "Olá, São João: 5 € ½",
+    "x": 21,
+    "bluesky": 20,
+    "telegram": 20,
+    "threads": 20,
+    "youtube": 26,
+    "xLink": false
+  },
+  {
+    "text": "New on the blog\n\nHow we bake bread\n\nhttps://example.com/2026/12/how-we-bake-bread/",
+    "x": 59,
+    "bluesky": 82,
+    "telegram": 82,
+    "threads": 82,
+    "youtube": 82,
+    "xLink": true
+  },
+  {
+    "text": "Read it at example.com/blog, or www.example.com.",
+    "x": 63,
+    "bluesky": 48,
+    "telegram": 48,
+    "threads": 48,
+    "youtube": 48,
+    "xLink": false
+  },
+  {
+    "text": "bit.ly/abc and padaria.pt and padaria.pt/pao",
+    "x": 66,
+    "bluesky": 44,
+    "telegram": 44,
+    "threads": 44,
+    "youtube": 44,
+    "xLink": false
+  },
+  {
+    "text": "Write to hi@example.com or @cafe.com",
+    "x": 36,
+    "bluesky": 36,
+    "telegram": 36,
+    "threads": 36,
+    "youtube": 36,
+    "xLink": false
+  },
+  {
+    "text": "https://a.com/x?y=$&z=1 https://a.com/x?y=$&z=1",
+    "x": 47,
+    "bluesky": 47,
+    "telegram": 47,
+    "threads": 47,
+    "youtube": 47,
+    "xLink": true
+  },
+  {
+    "text": "(https://example.com/a).",
+    "x": 26,
+    "bluesky": 24,
+    "telegram": 24,
+    "threads": 24,
+    "youtube": 24,
+    "xLink": true
+  },
+  {
+    "text": "https://example.com/日本語 日本語テキスト",
+    "x": 38,
+    "bluesky": 31,
+    "telegram": 31,
+    "threads": 31,
+    "youtube": 51,
+    "xLink": true
+  },
+  {
+    "text": "한국어 텍스트",
+    "x": 13,
+    "bluesky": 7,
+    "telegram": 7,
+    "threads": 7,
+    "youtube": 19,
+    "xLink": false
+  },
+  {
+    "text": "Привет мир",
+    "x": 10,
+    "bluesky": 10,
+    "telegram": 10,
+    "threads": 10,
+    "youtube": 19,
+    "xLink": false
+  },
+  {
+    "text": "مرحبا بالعالم",
+    "x": 13,
+    "bluesky": 13,
+    "telegram": 13,
+    "threads": 13,
+    "youtube": 25,
+    "xLink": false
+  },
+  {
+    "text": "👍🏽 👨‍👩‍👧‍👦 🇵🇹 1️⃣ ❤️ © ™ ✓",
+    "x": 23,
+    "bluesky": 15,
+    "telegram": 34,
+    "threads": 67,
+    "youtube": 69,
+    "xLink": false
+  },
+  {
+    "text": "é café",
+    "x": 6,
+    "bluesky": 6,
+    "telegram": 8,
+    "threads": 8,
+    "youtube": 10,
+    "xLink": false
+  },
+  {
+    "text": "“Quotes” – dash … bullet •",
+    "x": 28,
+    "bluesky": 26,
+    "telegram": 26,
+    "threads": 26,
+    "youtube": 36,
+    "xLink": false
+  },
+  {
+    "text": "HTTP://EXAMPLE.COM/A b.com/c",
+    "x": 47,
+    "bluesky": 28,
+    "telegram": 28,
+    "threads": 28,
+    "youtube": 28,
+    "xLink": true
+  },
+  {
+    "text": "नमस्ते दुनिया",
+    "x": 13,
+    "bluesky": 7,
+    "telegram": 13,
+    "threads": 13,
+    "youtube": 37,
+    "xLink": false
+  },
+  {
+    "text": "a.com,b.com",
+    "x": 47,
+    "bluesky": 11,
+    "telegram": 11,
+    "threads": 11,
+    "youtube": 11,
+    "xLink": false
+  },
+  {
+    "text": "version 1.2.3 and file.php and node.js",
+    "x": 38,
+    "bluesky": 38,
+    "telegram": 38,
+    "threads": 38,
+    "youtube": 38,
+    "xLink": false
+  }
+]
