@@ -17,6 +17,8 @@ jobs:
         run: find rizamo tests -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Settings cleaning
         run: php tests/settings-sanitize.php
+      - name: Caption counts, in PHP and in the editor's script
+        run: php tests/captions.php && node tests/captions.mjs
       - name: Plugin Check
         uses: wordpress/plugin-check-action@v1
         with:

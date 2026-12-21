@@ -92,7 +92,7 @@ class Rizamo_Meta_Box {
 			}
 		}
 
-		echo '<div class="rizamo-box" data-post="' . esc_attr( (string) $post->ID ) . '" data-template="' . esc_attr( $data['template'] ) . '" data-values="' . esc_attr( (string) wp_json_encode( $data['values'] ) ) . '" data-media-type="' . esc_attr( $media['type'] ) . '">';
+		echo '<div class="rizamo-box" data-post="' . esc_attr( (string) $post->ID ) . '" data-template="' . esc_attr( $data['template'] ) . '" data-values="' . esc_attr( (string) wp_json_encode( $data['values'] ) ) . '" data-media-type="' . esc_attr( $media['type'] ) . '" data-x-prices="' . esc_attr( (string) wp_json_encode( $data['xPrices'] ) ) . '">';
 		echo '<input type="hidden" name="rizamo[present]" value="1" />';
 
 		self::render_shares( $post->ID );
@@ -157,6 +157,9 @@ class Rizamo_Meta_Box {
 			echo '<div class="rizamo-caption__meta"><span class="rizamo-count"></span> <button type="button" class="button-link rizamo-reset" ' . ( $custom ? '' : 'hidden' ) . '>' . esc_html__( 'Use the default', 'rizamo' ) . '</button></div>';
 			if ( 'google' === $network ) {
 				echo '<p class="rizamo-help">' . esc_html__( 'No phone number or email in the text: Google may remove the post. The link goes on the button.', 'rizamo' ) . '</p>';
+			}
+			if ( Rizamo_Networks::is_paid( $network ) ) {
+				echo '<p class="rizamo-help rizamo-cost">' . esc_html( Rizamo_Settings::x_cost_text() ) . '</p>';
 			}
 			echo '</div>';
 		}

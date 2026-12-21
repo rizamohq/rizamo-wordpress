@@ -1,38 +1,44 @@
-=== Rizamo: Social Media Auto Post and Scheduler ===
+=== Rizamo: Social Media Auto Post and Scheduler for Blogs and WooCommerce ===
 Contributors: rizamo
-Tags: auto post, social media scheduler, google business profile, tiktok, woocommerce
+Tags: auto post, social media scheduler, social media automation, tiktok, woocommerce
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Auto post your posts and WooCommerce products to Instagram, Facebook, TikTok, Threads, LinkedIn, YouTube and Google Business, with a caption for each.
+Auto post blog posts and WooCommerce products to Instagram, Facebook, TikTok, LinkedIn and more, or schedule them. Free for 2 social accounts.
 
 == Description ==
 
-Publish a post or a product in WordPress, and it goes to your social accounts too: Instagram, Facebook, TikTok, Threads, LinkedIn, YouTube and Google Business Profile. Each network gets its own caption, made from the title, the excerpt and the link, and shortened to fit.
+Auto post your blog posts and WooCommerce products to social media when you publish them: Instagram, Facebook, Threads, LinkedIn, YouTube, TikTok, Google Business Profile, X, Bluesky and Telegram. Or schedule them for later, in the editor you already use.
 
-Once it is set up, sharing happens in the editor you already use. Setup needs a free Rizamo account, where you create an API key once. Social accounts connect from the plugin's settings, except LinkedIn, which connects in the Rizamo web app, as LinkedIn asks.
+Every one of these networks, and WooCommerce, works on the free plan. X charges for each post, which you pay from a prepaid balance in Rizamo: $0.018 a post, or $0.23 with a link.
 
-= What it does =
+= Auto post to Instagram, Facebook and more =
 
-* **Shares when you publish.** Posts, pages, products or any public post type, as you choose. Scheduled posts share when they go live.
-* **A caption per network.** Prefilled from your template, with each network's character limit counted as that network counts it. Change any of them, or keep the defaults.
-* **The right time.** When the post is published, at the next free time in your posting queue, at a time you pick, or as a draft to check first.
-* **Images and videos.** The featured image by default, or any image or video from the media library.
-* **WooCommerce products.** The product's image, title, price and short description, with a Buy button on Google Business.
-* **Google Business Profile.** Posts appear on your Google listing with a Learn more, Buy, Book, Order or Call button.
-* **TikTok done right.** Posts go to the TikTok app as drafts you finish there, or post straight from WordPress once you answer TikTok's questions in the editor.
-* **YouTube.** Pick a video, say whether it is made for kids, and choose who can watch it.
-* **Clicks per network.** Each network's link can be a short link that counts its clicks, without cookies, so you see which network brings visits.
-* **Status in WordPress.** A Social column in your posts list and a panel in the editor show each network's status, with a link to the live post.
-* **Never posts twice.** Each post is sent in the background, and every call carries a key that makes a retry safe.
+Your featured image, with a caption made from the title, excerpt and link, shortened to each network's limit. Edit any of them first.
 
-= Free =
+= Auto post WooCommerce products =
 
-The plugin is free and has no paid version. It works with [Rizamo](https://rizamo.com), a social media publishing service, which is free for 2 social accounts, with unlimited posts. More accounts are from $4 per account a month, billed by Rizamo. Nothing in the plugin is locked.
+The product's image, title, price and short description, with a Buy button on Google Business Profile.
+
+= Schedule social media posts =
+
+When the post goes live, at the next free time in your queue, at a time you pick, or as a draft.
+
+= See what worked =
+
+Each network's status in your posts list, with a link to the live post. Short links count the clicks each network brings.
+
+= Use the same accounts from Claude or ChatGPT =
+
+Ask your AI agent to plan a week of posts on the accounts you connected.
+
+= Price =
+
+The plugin works with a [Rizamo](https://rizamo.com) account. Free for 2 social accounts, with unlimited posts, profiles, seats and agents, and the API and MCP included. No card. More accounts are from $4 a month each. Nothing in the plugin is locked.
 
 = Works with =
 
@@ -43,10 +49,10 @@ The plugin is free and has no paid version. It works with [Rizamo](https://rizam
 == Installation ==
 
 1. Install and activate the plugin from Plugins, Add New.
-2. [Create a free Rizamo account](https://app.rizamo.com/sign-up).
+2. [Create a free Rizamo account](https://app.rizamo.com/sign-up?referrer=wordpress.org).
 3. In Rizamo, open Developers and create an API key.
 4. In WordPress, open Settings, Rizamo, paste the key and save.
-5. Pick your brand. Under Social accounts, click a network to connect it (LinkedIn connects in the Rizamo web app), then tick the accounts new posts go to.
+5. Pick your brand. Under Social accounts, click a network to connect it, then tick the accounts new posts go to.
 6. Publish a post. It shares to those accounts, with the choices in its "Share on social media" panel.
 
 == Frequently Asked Questions ==
@@ -57,11 +63,23 @@ Yes. Rizamo connects to each network and publishes for you. It is free for 2 soc
 
 = Which networks can I post to? =
 
-Instagram (business and creator accounts), Facebook Pages, TikTok, Threads, LinkedIn (profiles and Pages), YouTube and Google Business Profile. X and Pinterest are coming.
+Instagram (business and creator accounts), Facebook Pages, TikTok, Threads, LinkedIn (profiles and Pages), YouTube, Google Business Profile, X, Bluesky, and Telegram channels and groups.
 
 = How do I connect an account? =
 
-In Settings, Rizamo, under Social accounts, click the network. You log in on the network and come back. LinkedIn connects in the Rizamo web app, as LinkedIn asks.
+In Settings, Rizamo, under Social accounts, click the network. You log in on the network and come back. For Telegram, you add Rizamo's bot to your channel or group.
+
+= Can I auto post to Instagram for free? =
+
+Yes. Instagram is one of the networks on the free plan, for business and creator accounts. Each post needs an image or a video: the featured image goes by default.
+
+= Does it share WooCommerce products? =
+
+Yes, on the free plan too. A product shares when you publish it, with its image, title, price and short description. Choose what shares, and the text products use, in Settings, Rizamo.
+
+= What does posting to X cost? =
+
+X charges for each post an app makes, so posts on X are paid from a prepaid balance in Rizamo: $0.018 a post, or $0.23 when the text has a link. Alt text on the image adds $0.006. The editor shows the cost before you publish, and X is off until you tick it. When the balance runs out, posts to X wait and go out once you top it up.
 
 = What is a brand? =
 
@@ -109,7 +127,7 @@ This plugin connects to Rizamo, a social media publishing service run by Swonkie
 
 What is sent to Rizamo (api.rizamo.com), and when:
 
-* **When you save or test the API key, open the settings, or open the editor:** the API key, to read your brands, their social accounts, your plan and what one more account costs.
+* **When you save or test the API key, open the settings, or open the editor:** the API key, to read your brands, their social accounts, your plan, your balance and what one more account costs. With an X account, also two sample texts ("Rizamo" and "https://rizamo.com"), to read what X charges. Nothing is posted.
 * **When you connect an account:** the network and the brand, and the address of this site's settings page, where the network sends you back.
 * **When a post shares (on publish, or when you click Share now):** each network's caption, the post's link and title, the image or video (its address on your site, or the file itself when Rizamo cannot download it), its alternative text, the accounts, the time to post, and the choices you made for TikTok, YouTube and Google Business.
 * **With short links on:** the post's link, with the network as its UTM source.
@@ -132,6 +150,12 @@ The TikTok choices in the editor link to TikTok's [Music Usage Confirmation](htt
 
 == Changelog ==
 
+= 1.1.0 =
+* X, Bluesky and Telegram, each with its own caption and limit.
+* X charges for each post: the editor shows the cost before you publish, and X is off for new posts until you tick it.
+* LinkedIn connects from the settings page, like the other networks.
+* Fixed: after connecting an account, the settings page says so and new posts go to it. If you connected accounts before this version, check that they are ticked under Social accounts.
+
 = 1.0.1 =
 * Settings are cleaned on every save, including saves from the REST API, WP-CLI and cron, not only the settings page.
 * A setting saved with a value that is not valid keeps its saved value instead of going back to the default.
@@ -140,6 +164,9 @@ The TikTok choices in the editor link to TikTok's [Music Usage Confirmation](htt
 * First version: shares posts and WooCommerce products to Instagram, Facebook, TikTok, Threads, LinkedIn, YouTube and Google Business through Rizamo.
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+Adds X, Bluesky and Telegram, and connects LinkedIn from the settings page.
 
 = 1.0.1 =
 Safer settings saving.

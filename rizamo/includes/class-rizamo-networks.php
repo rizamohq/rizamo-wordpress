@@ -14,15 +14,25 @@ defined( 'ABSPATH' ) || exit;
  */
 class Rizamo_Networks {
 
+	/** What X counts a link as, however long. */
+	const X_LINK_LENGTH = 23;
+
+	/** The endings X reads as a link without https://, the common generic ones. */
+	const X_ENDINGS = 'com|net|org|edu|gov|mil|int|info|biz|name|pro|app|dev|xyz|online|site|store|shop|tech|blog|news|live|link|page|club|top|art|design|agency|studio|media|cloud|email|io|ai|co|tv|me|ly|gg';
+
 	/**
 	 * Every network Rizamo connects to, in menu order.
 	 *
 	 * Units: `codepoints` counts characters (an emoji is one), `utf16` counts as JavaScript does (most emoji are two),
 	 * `bytes` counts UTF-8 bytes (an accented letter is two), `emojibytes` counts characters, but each emoji as its
-	 * UTF-8 bytes (Threads).
+	 * UTF-8 bytes (Threads), `graphemes` counts what a person sees as one character (Bluesky), `weighted` counts as X
+	 * does: a link is 23, an emoji or a Chinese, Japanese or Korean character 2.
 	 *
 	 * Media: `required` needs an image or a video, `video` needs a video, `image` takes one image or none,
 	 * `optional` takes text alone too.
+	 *
+	 * `limit_photo` is the limit with an image, `limit_files` with an image or a video. `paid` networks charge for each
+	 * post, from the team's Rizamo balance, so no account of theirs is ever ticked by itself.
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
@@ -67,7 +77,7 @@ class Rizamo_Networks {
 				'unit'        => 'codepoints',
 				'media'       => 'optional',
 				'live'        => true,
-				'connectable' => false,
+				'connectable' => true,
 			),
 			'youtube'   => array(
 				'name'        => 'YouTube',
@@ -85,19 +95,37 @@ class Rizamo_Networks {
 				'live'        => true,
 				'connectable' => true,
 			),
+			'x'         => array(
+				'name'        => 'X',
+				'limit'       => 280,
+				'unit'        => 'weighted',
+				'media'       => 'optional',
+				'live'        => true,
+				'connectable' => true,
+				'paid'        => true,
+			),
+			'bluesky'   => array(
+				'name'        => 'Bluesky',
+				'limit'       => 300,
+				'unit'        => 'graphemes',
+				'media'       => 'optional',
+				'live'        => true,
+				'connectable' => true,
+			),
+			'telegram'  => array(
+				'name'        => 'Telegram',
+				'limit'       => 4096,
+				'limit_files' => 1024,
+				'unit'        => 'utf16',
+				'media'       => 'optional',
+				'live'        => true,
+				'connectable' => true,
+			),
 			'pinterest' => array(
 				'name'        => 'Pinterest',
 				'limit'       => 500,
 				'unit'        => 'codepoints',
 				'media'       => 'required',
-				'live'        => false,
-				'connectable' => false,
-			),
-			'x'         => array(
-				'name'        => 'X',
-				'limit'       => 280,
-				'unit'        => 'codepoints',
-				'media'       => 'optional',
 				'live'        => false,
 				'connectable' => false,
 			),
@@ -148,6 +176,9 @@ class Rizamo_Networks {
 		if ( 'image' === $media_type && isset( $rules['limit_photo'] ) ) {
 			return (int) $rules['limit_photo'];
 		}
+		if ( '' !== $media_type && isset( $rules['limit_files'] ) ) {
+			return (int) $rules['limit_files'];
+		}
 		return (int) $rules['limit'];
 	}
 
@@ -179,9 +210,87 @@ class Rizamo_Networks {
 					$count += self::is_emoji_part( $char ) ? strlen( $char ) : 1;
 				}
 				return $count;
+			case 'graphemes':
+				return count( self::graphemes( $text ) );
+			case 'weighted':
+				return self::weighted_length( $text );
 			default:
 				return count( $chars );
 		}
+	}
+
+	/**
+	 * Whether posts on the network are paid from the team's Rizamo balance (X charges for each).
+	 *
+	 * @param string $network Network key.
+	 * @return bool
+	 */
+	public static function is_paid( $network ) {
+		$rules = self::get( $network );
+		return ! empty( $rules['paid'] );
+	}
+
+	/**
+	 * A text's characters as a person sees them: a flag, or an emoji with a skin tone, is one.
+	 *
+	 * @param string $text Text.
+	 * @return string[]
+	 */
+	private static function graphemes( $text ) {
+		return preg_match_all( '/\X/u', (string) $text, $found ) ? $found[0] : array();
+	}
+
+	/**
+	 * A text's length as X counts it: a link 23, an emoji 2, a character 1 in most scripts and 2 in the rest.
+	 *
+	 * @param string $text Text.
+	 * @return int
+	 */
+	private static function weighted_length( $text ) {
+		$text = (string) $text;
+		if ( class_exists( 'Normalizer' ) ) {
+			$normal = Normalizer::normalize( $text, Normalizer::FORM_C );
+			$text   = is_string( $normal ) ? $normal : $text;
+		}
+		$count = 0;
+		foreach ( self::x_links( $text ) as $link ) {
+			$at     = strpos( $text, $link );
+			$text   = substr_replace( $text, ' ', $at, strlen( $link ) );
+			$count += self::X_LINK_LENGTH - 1;
+		}
+		foreach ( self::graphemes( $text ) as $seen ) {
+			$chars = preg_split( '//u', $seen, -1, PREG_SPLIT_NO_EMPTY );
+			if ( array_filter( $chars, array( __CLASS__, 'is_emoji_part' ) ) ) {
+				$count += 2;
+				continue;
+			}
+			foreach ( $chars as $char ) {
+				$code   = self::code_point( $char );
+				$light  = $code <= 4351 || ( $code >= 8192 && $code <= 8205 ) || ( $code >= 8208 && $code <= 8223 ) || ( $code >= 8242 && $code <= 8247 );
+				$count += $light ? 1 : 2;
+			}
+		}
+		return $count;
+	}
+
+	/**
+	 * The links X finds in a text: an address with http:// or https://, or a bare one such as example.com/page.
+	 *
+	 * @param string $text Text.
+	 * @return string[]
+	 */
+	private static function x_links( $text ) {
+		// The character before a link is looked at apart, as in assets/js/shared.js: no lookbehind there, for older browsers.
+		$pattern = '~(?:^|[^@A-Za-z0-9_.\-/])(https?://[^\s<>"]+|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:(?:' . self::X_ENDINGS . ')(?![a-z0-9-])(?:/[^\s<>"]*)?|[a-z]{2}/[^\s<>"]+))~iu';
+		if ( ! preg_match_all( $pattern, $text, $found ) ) {
+			return array();
+		}
+		return array_map(
+			static function ( $link ) {
+				return rtrim( $link, ').,!?;:\'"' );
+			},
+			$found[1]
+		);
 	}
 
 	/**
@@ -286,7 +395,8 @@ class Rizamo_Networks {
 			$out[ $key ] = array(
 				'name'       => $rules['name'],
 				'limit'      => $rules['limit'],
-				'limitPhoto' => isset( $rules['limit_photo'] ) ? $rules['limit_photo'] : $rules['limit'],
+				'limitImage' => self::limit( $key, 'image' ),
+				'limitVideo' => self::limit( $key, 'video' ),
 				'unit'       => $rules['unit'],
 				'media'      => $rules['media'],
 				'live'       => $rules['live'],

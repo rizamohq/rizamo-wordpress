@@ -45,6 +45,7 @@ class Rizamo_Admin_Settings {
 	public static function menu() {
 		$hook = add_options_page( __( 'Rizamo', 'rizamo' ), __( 'Rizamo', 'rizamo' ), 'manage_options', self::PAGE, array( __CLASS__, 'render' ) );
 		add_action( 'admin_print_styles-' . $hook, array( __CLASS__, 'styles' ) );
+		add_action( 'load-' . $hook, array( __CLASS__, 'came_back' ) );
 	}
 
 	/**
@@ -240,7 +241,8 @@ class Rizamo_Admin_Settings {
 	}
 
 	/**
-	 * The accounts a new brand posts to by default: every account that can post, but YouTube, which needs a video.
+	 * The accounts a new brand posts to by default: every account that can post, but YouTube, which needs a video, and
+	 * paid networks (X), whose posts cost money.
 	 *
 	 * @param Rizamo_Api $api        API client with the key to use.
 	 * @param string     $profile_id Brand.
@@ -255,7 +257,7 @@ class Rizamo_Admin_Settings {
 		foreach ( $accounts as $account ) {
 			$network = isset( $account['network'] ) ? (string) $account['network'] : '';
 			$rules   = Rizamo_Networks::get( $network );
-			if ( 'youtube' !== $network && $rules['live'] && isset( $account['status'] ) && 'disconnected' !== $account['status'] ) {
+			if ( 'youtube' !== $network && ! Rizamo_Networks::is_paid( $network ) && $rules['live'] && isset( $account['status'] ) && 'disconnected' !== $account['status'] ) {
 				$ids[] = (string) $account['id'];
 			}
 		}
@@ -345,7 +347,13 @@ class Rizamo_Admin_Settings {
 			exit;
 		}
 
-		$back = wp_nonce_url( self::url( array( 'rizamo_back' => '1' ) ), 'rizamo_back' );
+		// Not wp_nonce_url(), which writes & as &amp; for a page: Rizamo sends people to this address as it is.
+		$back = self::url(
+			array(
+				'rizamo_back' => '1',
+				'_wpnonce'    => wp_create_nonce( 'rizamo_back' ),
+			)
+		);
 		$api  = new Rizamo_Api();
 		$link = $api->connect_link( $network, (string) Rizamo_Settings::get( 'profile_id' ), self::can_come_back( $back ) ? $back : '' );
 		if ( is_wp_error( $link ) || empty( $link['url'] ) ) {
@@ -402,11 +410,12 @@ class Rizamo_Admin_Settings {
 	}
 
 	/**
-	 * Back from connecting an account on a network: says what happened.
+	 * Back from connecting an account on a network: says what happened, once. It then moves to the page's own address,
+	 * as saving the settings or loading the page again would otherwise tick the account again.
 	 */
-	private static function came_back() {
+	public static function came_back() {
 		// The nonce was put in the address the person comes back to, before they left for the network.
-		if ( ! isset( $_GET['rizamo_back'], $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'rizamo_back' ) ) {
+		if ( ! current_user_can( 'manage_options' ) || ! isset( $_GET['rizamo_back'], $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'rizamo_back' ) ) {
 			return;
 		}
 		$status = isset( $_GET['status'] ) ? sanitize_key( wp_unslash( $_GET['status'] ) ) : '';
@@ -416,19 +425,28 @@ class Rizamo_Admin_Settings {
 			$ids      = isset( $_GET['accountIds'] ) ? array_filter( array_map( array( 'Rizamo_Post_Data', 'clean_id' ), explode( ',', sanitize_text_field( wp_unslash( $_GET['accountIds'] ) ) ) ) ) : array();
 			$accounts = Rizamo_Settings::accounts( true );
 			$defaults = (array) Rizamo_Settings::get( 'default_accounts' );
+			$message  = __( 'Account connected.', 'rizamo' );
 			if ( ! is_wp_error( $accounts ) ) {
 				foreach ( $accounts as $account ) {
-					if ( in_array( $account['id'], $ids, true ) && 'youtube' !== $account['network'] && ! in_array( $account['id'], $defaults, true ) ) {
+					if ( ! in_array( $account['id'], $ids, true ) ) {
+						continue;
+					}
+					if ( Rizamo_Networks::is_paid( $account['network'] ) ) {
+						$message = __( 'Account connected. New posts do not go to X until you tick it below, as X charges for each post.', 'rizamo' );
+					} elseif ( 'youtube' !== $account['network'] ) {
 						$defaults[] = $account['id'];
+						$message    = __( 'Account connected. New posts share to it by default: change that below.', 'rizamo' );
 					}
 				}
-				Rizamo_Settings::update( array( 'default_accounts' => array_values( $defaults ) ) );
+				Rizamo_Settings::update( array( 'default_accounts' => array_values( array_unique( $defaults ) ) ) );
 			}
-			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Account connected. New posts share to it by default: change that below.', 'rizamo' ) . '</p></div>';
-			return;
+			self::flash( 'success', $message );
+		} else {
+			$message = isset( $_GET['message'] ) ? sanitize_text_field( wp_unslash( $_GET['message'] ) ) : '';
+			self::flash( 'error', '' !== $message ? $message : __( 'The account was not connected.', 'rizamo' ) );
 		}
-		$message = isset( $_GET['message'] ) ? sanitize_text_field( wp_unslash( $_GET['message'] ) ) : '';
-		echo '<div class="notice notice-error is-dismissible"><p>' . esc_html( '' !== $message ? $message : __( 'The account was not connected.', 'rizamo' ) ) . '</p></div>';
+		wp_safe_redirect( self::url() );
+		exit;
 	}
 
 	/**
@@ -461,14 +479,13 @@ class Rizamo_Admin_Settings {
 
 		echo '<div class="wrap rizamo-settings">';
 		echo '<h1>' . esc_html__( 'Rizamo', 'rizamo' ) . '</h1>';
-		echo '<p class="rizamo-lead">' . esc_html__( 'Share your posts and products on Instagram, Facebook, TikTok, Threads, LinkedIn, YouTube and Google Business, with a caption for each.', 'rizamo' ) . '</p>';
+		echo '<p class="rizamo-lead">' . esc_html__( 'Share your posts and products on Instagram, Facebook, TikTok, Threads, LinkedIn, YouTube, Google Business, X, Bluesky and Telegram, with a caption for each.', 'rizamo' ) . '</p>';
 
 		$notice = get_transient( 'rizamo_notice_' . get_current_user_id() );
 		if ( is_array( $notice ) ) {
 			delete_transient( 'rizamo_notice_' . get_current_user_id() );
 			echo '<div class="notice notice-' . esc_attr( $notice['type'] ) . ' is-dismissible"><p>' . esc_html( $notice['message'] ) . '</p></div>';
 		}
-		self::came_back();
 
 		echo '<form method="post" action="options.php">';
 		settings_fields( self::PAGE );
@@ -567,6 +584,9 @@ class Rizamo_Admin_Settings {
 				if ( 'tiktok' === $account['network'] ) {
 					echo '<br /><span class="description">' . esc_html__( 'Goes to the TikTok app as a draft unless you answer TikTok\'s questions on the post.', 'rizamo' ) . '</span>';
 				}
+				if ( Rizamo_Networks::is_paid( $account['network'] ) ) {
+					echo '<br /><span class="description">' . esc_html( Rizamo_Settings::x_cost_text() ) . '</span>';
+				}
 				echo '</td><td><label><input type="checkbox" name="' . esc_attr( $option ) . '[default_accounts][]" value="' . esc_attr( $account['id'] ) . '" ' . checked( in_array( $account['id'], $defaults, true ), true, false ) . ' ' . disabled( ! $rules['live'], true, false ) . ' /><span class="screen-reader-text">' . esc_html( $label ) . '</span></label></td></tr>';
 			}
 			echo '</tbody></table>';
@@ -591,10 +611,15 @@ class Rizamo_Admin_Settings {
 			echo '<a class="button" href="' . esc_url( $link ) . '">' . esc_html( $rules['name'] ) . '</a> ';
 		}
 		echo '</p>';
-		echo '<p class="description">' . esc_html__( 'Facebook also brings the Instagram accounts linked to your Pages.', 'rizamo' ) . ' ';
-		echo esc_html__( 'LinkedIn connects in the Rizamo web app:', 'rizamo' ) . ' <a href="' . esc_url( Rizamo_Api::app_link( '/settings?tab=accounts' ) ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'open Rizamo', 'rizamo' ) . '</a>.</p>';
+		echo '<p class="description">' . esc_html__( 'Facebook also brings the Instagram accounts linked to your Pages. For Telegram, you add Rizamo\'s bot to your channel or group.', 'rizamo' ) . '</p>';
 
 		$billing = self::billing();
+		if ( $billing && isset( $billing['balance']['amount'] ) && ! is_wp_error( $accounts ) && in_array( 'x', wp_list_pluck( $accounts, 'network' ), true ) ) {
+			// Whole cents, rounded down, as Rizamo shows it.
+			$left = floor( round( (float) $billing['balance']['amount'] * 100, 4 ) ) / 100;
+			/* translators: %s: an amount in US dollars, such as 4.98. */
+			echo '<p class="description">' . esc_html( sprintf( __( 'Your Rizamo balance, which pays for X, has $%s.', 'rizamo' ), number_format_i18n( $left, 2 ) ) ) . ' <a href="' . esc_url( Rizamo_Api::app_link( '/settings?tab=plan' ) . '#balance' ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Top it up in Rizamo', 'rizamo' ) . '</a>.</p>';
+		}
 		if ( $billing && isset( $billing['price']['nextAccount'] ) ) {
 			$next     = (float) $billing['price']['nextAccount'];
 			$interval = isset( $billing['interval'] ) && 'year' === $billing['interval'] ? __( 'a year', 'rizamo' ) : __( 'a month', 'rizamo' );

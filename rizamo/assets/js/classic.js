@@ -22,6 +22,7 @@
 		var values = $box.data( 'values' ) || {};
 		var template = String( $box.data( 'template' ) || '' );
 		var mediaType = String( $box.data( 'mediaType' ) || '' );
+		var xPrices = $box.data( 'xPrices' ) || null;
 		var tiktokInfo = {};
 		var $media = $box.find( 'input[name="rizamo[media]"]' );
 
@@ -64,6 +65,7 @@
 				.text( used.toLocaleString() + ' / ' + max.toLocaleString() )
 				.toggleClass( 'is-over', used > max );
 			$caption.find( '.rizamo-reset' ).prop( 'hidden', ! custom );
+			$caption.find( '.rizamo-cost' ).text( captions.xCost( $text.val(), xPrices, mediaType ) );
 		}
 
 		function update() {

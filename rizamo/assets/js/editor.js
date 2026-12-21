@@ -297,7 +297,7 @@
 				/* translators: %s: a social network, such as Instagram. */
 				label: sprintf( __( '%s caption', 'rizamo' ), rules.name ),
 				value: value,
-				rows: 'threads' === network ? 4 : 6,
+				rows: 6,
 				onChange: props.onChange,
 				__nextHasNoMarginBottom: true,
 			} ),
@@ -314,7 +314,8 @@
 					: el( 'span', { className: 'rizamo-caption__hint' }, __( 'From the title, excerpt and link', 'rizamo' ) )
 			),
 			'google' === network ? el( 'p', { className: 'rizamo-help' }, __( 'No phone number or email in the text: Google may remove the post. The link goes on the button.', 'rizamo' ) ) : null,
-			'instagram' === network ? el( 'p', { className: 'rizamo-help' }, __( 'Links in Instagram captions cannot be clicked.', 'rizamo' ) ) : null
+			'instagram' === network ? el( 'p', { className: 'rizamo-help' }, __( 'Links in Instagram captions cannot be clicked.', 'rizamo' ) ) : null,
+			'x' === network ? el( 'p', { className: 'rizamo-help' }, captions.xCost( value, props.xPrices, props.type ) ) : null
 		);
 	}
 
@@ -812,6 +813,7 @@
 						network: network,
 						type: type,
 						custom: settings.captions[ network ],
+						xPrices: data.xPrices,
 						fallback: captions.defaultCaption( network, data.template, values, type ),
 						onChange: function ( text ) {
 							var next = Object.assign( {}, settings.captions );
@@ -947,6 +949,9 @@
 					return a.networkName + ' ' + a.handle;
 				} ).join( ', ' ), whenText )
 			),
+			networks.indexOf( 'x' ) !== -1
+				? el( 'p', null, 'X: ' + captions.xCost( captionFor( 'x', settings, values, data.template, type ), data.xPrices, type ) )
+				: null,
 			list.length
 				? el(
 					'ul',

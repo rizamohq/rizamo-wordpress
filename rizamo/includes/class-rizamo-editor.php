@@ -37,7 +37,8 @@ class Rizamo_Editor {
 		if ( wp_script_is( 'rizamo-shared', 'registered' ) ) {
 			return;
 		}
-		wp_register_script( 'rizamo-shared', RIZAMO_URL . 'assets/js/shared.js', array(), RIZAMO_VERSION, true );
+		wp_register_script( 'rizamo-shared', RIZAMO_URL . 'assets/js/shared.js', array( 'wp-i18n' ), RIZAMO_VERSION, true );
+		wp_set_script_translations( 'rizamo-shared', 'rizamo' );
 		wp_add_inline_script( 'rizamo-shared', 'window.rizamoEditor = ' . wp_json_encode( self::script_data() ) . ';', 'before' );
 		wp_register_style( 'rizamo-admin', RIZAMO_URL . 'assets/css/admin.css', array(), RIZAMO_VERSION );
 	}
