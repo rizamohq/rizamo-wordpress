@@ -96,6 +96,28 @@ class Rizamo_Rest {
 				),
 			)
 		);
+
+		register_rest_route(
+			self::NAMESPACE_V1,
+			'/discord/(?P<account>[a-z]+_[A-Za-z0-9]+)',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( __CLASS__, 'discord' ),
+				'permission_callback' => static function () {
+					return current_user_can( 'edit_posts' );
+				},
+				'args'                => array(
+					'account' => array(
+						'type'     => 'string',
+						'required' => true,
+					),
+					'fresh'   => array(
+						'type'    => 'boolean',
+						'default' => false,
+					),
+				),
+			)
+		);
 	}
 
 	/**
@@ -243,6 +265,30 @@ class Rizamo_Rest {
 				'duetDisabled'    => ! empty( $info['duetDisabled'] ),
 				'stitchDisabled'  => ! empty( $info['stitchDisabled'] ),
 				'maxVideoSeconds' => isset( $info['maxVideoSeconds'] ) ? (int) $info['maxVideoSeconds'] : null,
+			)
+		);
+	}
+
+	/**
+	 * A Discord account's channels, for the panel's channel picker: each with its kind, whether Rizamo can post there and
+	 * why not, a note, and a forum's tags. Kept a few minutes; `fresh` reads them again.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function discord( $request ) {
+		$account = Rizamo_Settings::account( (string) $request['account'] );
+		if ( ! $account || 'discord' !== $account['network'] ) {
+			return new WP_Error( 'rizamo_not_found', __( 'Discord account not found in this brand.', 'rizamo' ), array( 'status' => 404 ) );
+		}
+		$channels = Rizamo_Discord::channels( $account['id'], (bool) $request['fresh'] );
+		if ( is_wp_error( $channels ) ) {
+			return new WP_Error( 'rizamo_discord', $channels->get_error_message(), array( 'status' => 502 ) );
+		}
+		return rest_ensure_response(
+			array(
+				'accountId' => $account['id'],
+				'items'     => $channels,
 			)
 		);
 	}

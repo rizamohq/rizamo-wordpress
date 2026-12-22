@@ -54,6 +54,7 @@ class Rizamo_Settings {
 			'template'         => "{title}\n\n{excerpt}\n\n{link}",
 			'product_template' => "{title}\n{price}\n\n{excerpt}\n\n{link}",
 			'short_links'      => true,
+			'discord'          => array(),
 		);
 	}
 
@@ -309,13 +310,22 @@ class Rizamo_Settings {
 	}
 
 	/**
-	 * Forgets the brands and accounts kept, so the next read asks Rizamo.
+	 * Forgets the brands, accounts and Discord channels kept, so the next read asks Rizamo.
 	 */
 	public static function clear_cache() {
 		delete_transient( self::PROFILES_KEY );
 		delete_transient( self::X_PRICES_KEY );
 		$profile_id = (string) self::get( 'profile_id' );
 		if ( '' !== $profile_id ) {
+			// The Discord accounts' channels too, read from the accounts kept before they are forgotten.
+			$accounts = get_transient( self::ACCOUNTS_KEY . md5( $profile_id ) );
+			$discord  = array();
+			foreach ( is_array( $accounts ) ? $accounts : array() as $account ) {
+				if ( isset( $account['network'], $account['id'] ) && 'discord' === $account['network'] ) {
+					$discord[] = $account['id'];
+				}
+			}
+			Rizamo_Discord::clear_cache( $discord );
 			delete_transient( self::ACCOUNTS_KEY . md5( $profile_id ) );
 		}
 	}

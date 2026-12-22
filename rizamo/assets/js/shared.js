@@ -243,4 +243,143 @@
 		defaultCaption: defaultCaption,
 		networks: NETWORKS,
 	};
+
+	/* ---------- Discord, as includes/class-rizamo-discord.php ---------- */
+
+	var DISCORD_TITLE = 100;
+	var DISCORD_TAGS = 5;
+
+	/**
+	 * A text cut to a number of UTF-16 units, never in the middle of a character.
+	 *
+	 * @param {string} text  Text.
+	 * @param {number} units Most units.
+	 * @return {string} Text.
+	 */
+	function cutUnits( text, units ) {
+		var out = '';
+		Array.from( String( text || '' ) ).some( function ( c ) {
+			if ( out.length + c.length > units ) {
+				return true;
+			}
+			out += c;
+			return false;
+		} );
+		return out;
+	}
+
+	/**
+	 * A forum or media channel post's title: the post's title, else the caption's first line, else the site's name, up
+	 * to 100 UTF-16 units.
+	 *
+	 * @param {string} title   The post's title, as plain text.
+	 * @param {string} caption The caption.
+	 * @param {string} site    The site's name.
+	 * @return {string} Title.
+	 */
+	function discordTitle( title, caption, site ) {
+		var text = String( title || '' ).trim();
+		if ( ! text ) {
+			text = String( caption || '' ).trim().split( /\r\n|[\n\v\f\r\x85\u2028\u2029]/ )[ 0 ].trim();
+		}
+		if ( ! text ) {
+			text = String( site || '' ).trim();
+		}
+		return cutUnits( text, DISCORD_TITLE ).trim();
+	}
+
+	function isForum( kind ) {
+		return 'forum' === kind || 'media' === kind;
+	}
+
+	function findChannel( channels, id ) {
+		return ( channels || [] ).filter( function ( channel ) {
+			return id && channel.id === id;
+		} )[ 0 ] || null;
+	}
+
+	/**
+	 * A channel's name in a list: #general, with its kind when it is not a text channel, and why Rizamo cannot post there.
+	 *
+	 * @param {Object} channel Channel, as the plugin's REST route gives it.
+	 * @return {string} Label.
+	 */
+	function channelLabel( channel ) {
+		var label = '#' + channel.name;
+		if ( 'announcement' === channel.kind ) {
+			/* translators: %s: a Discord channel's name, such as news. */
+			label = sprintf( __( '#%s (announcements)', 'rizamo' ), channel.name );
+		} else if ( 'forum' === channel.kind ) {
+			/* translators: %s: a Discord channel's name, such as ideas. */
+			label = sprintf( __( '#%s (forum)', 'rizamo' ), channel.name );
+		} else if ( 'media' === channel.kind ) {
+			/* translators: %s: a Discord channel's name, such as photos. */
+			label = sprintf( __( '#%s (media)', 'rizamo' ), channel.name );
+		}
+		return ! channel.canPost && channel.problem ? label + ': ' + channel.problem : label;
+	}
+
+	/**
+	 * Shows the note and tags of the channel picked in each `.rizamo-discord` picker the plugin's PHP prints (settings
+	 * page, classic editor's box), and keeps each forum's tags to 5.
+	 *
+	 * @param {Document|Element} root Where the pickers are.
+	 */
+	function wire( root ) {
+		Array.prototype.forEach.call( root.querySelectorAll( '.rizamo-discord' ), function ( box ) {
+			var select = box.querySelector( 'select' );
+			if ( ! select || box.getAttribute( 'data-wired' ) ) {
+				return;
+			}
+			box.setAttribute( 'data-wired', '1' );
+			function limitTags() {
+				Array.prototype.forEach.call( box.querySelectorAll( '.rizamo-discord__tags' ), function ( group ) {
+					var boxes = group.querySelectorAll( 'input[type="checkbox"]' );
+					var on = Array.prototype.filter.call( boxes, function ( input ) {
+						return input.checked;
+					} ).length;
+					Array.prototype.forEach.call( boxes, function ( input ) {
+						input.disabled = ! input.checked && on >= DISCORD_TAGS;
+					} );
+				} );
+			}
+			function show() {
+				var option = select.options[ select.selectedIndex ];
+				var kind = option ? option.getAttribute( 'data-kind' ) : '';
+				var note = box.querySelector( '.rizamo-discord__note' );
+				if ( note ) {
+					note.textContent = option ? option.getAttribute( 'data-note' ) || '' : '';
+					note.hidden = ! note.textContent;
+				}
+				var title = box.querySelector( '.rizamo-discord__title' );
+				if ( title ) {
+					title.hidden = ! isForum( kind );
+				}
+				var gone = box.querySelector( '.rizamo-discord__gone' );
+				if ( gone && select.value ) {
+					gone.hidden = true;
+				}
+				Array.prototype.forEach.call( box.querySelectorAll( '.rizamo-discord__tags' ), function ( group ) {
+					group.hidden = group.getAttribute( 'data-channel' ) !== select.value;
+				} );
+				limitTags();
+			}
+			select.addEventListener( 'change', show );
+			box.addEventListener( 'change', function ( event ) {
+				if ( event.target && 'checkbox' === event.target.type ) {
+					limitTags();
+				}
+			} );
+			show();
+		} );
+	}
+
+	window.rizamoDiscord = {
+		TAGS: DISCORD_TAGS,
+		title: discordTitle,
+		isForum: isForum,
+		find: findChannel,
+		label: channelLabel,
+		wire: wire,
+	};
 } )( window );

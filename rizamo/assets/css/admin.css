@@ -297,3 +297,38 @@ a.rizamo-pill:focus {
 .rizamo-box .rizamo-network-box {
 	max-width: 640px;
 }
+
+/* Discord's channel picker: settings page and classic box. */
+.rizamo-discord {
+	margin: 0 0 16px;
+}
+
+.rizamo-box .rizamo-discord {
+	border-left: 3px solid #dcdcde;
+	max-width: 640px;
+	padding-left: 10px;
+}
+
+.rizamo-discord > label,
+.rizamo-discord legend {
+	display: block;
+	font-weight: 600;
+	margin-bottom: 4px;
+}
+
+.rizamo-discord select {
+	max-width: 100%;
+}
+
+.rizamo-discord__tags {
+	margin-top: 8px;
+}
+
+.rizamo-discord .rizamo-check {
+	display: block;
+	margin: 4px 0;
+}
+
+.rizamo-settings [hidden] {
+	display: none !important;
+}

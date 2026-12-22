@@ -186,6 +186,7 @@ class Rizamo_Publisher {
 			'tiktok'     => $settings['tiktok'],
 			'youtube'    => $settings['youtube'],
 			'google'     => $settings['google'],
+			'discord'    => array_intersect_key( isset( $settings['discord'] ) ? (array) $settings['discord'] : array(), $targets ),
 			'targets'    => $targets,
 		);
 	}
@@ -365,6 +366,32 @@ class Rizamo_Publisher {
 					$share['targets'][ $account_id ] = $target;
 					Rizamo_Post_Data::save_share( $post_id, $share );
 					continue;
+				}
+
+				if ( 'discord' === $network ) {
+					// The channel picked, checked against the server's channels: never one Rizamo or the plugin guesses.
+					$choice   = isset( $share['discord'][ $account_id ] ) ? $share['discord'][ $account_id ] : null;
+					$title    = Rizamo_Discord::title( $share['title'], isset( $share['captions']['discord'] ) ? (string) $share['captions']['discord'] : '', Rizamo_Captions::plain( get_bloginfo( 'name' ) ) );
+					$resolved = Rizamo_Discord::target( $account_id, $choice, $title, $file_type );
+					if ( is_wp_error( $resolved ) ) {
+						if ( Rizamo_Api::is_retryable( $resolved ) && $share['attempts'] < self::MAX_ATTEMPTS ) {
+							$remember( $resolved );
+						} else {
+							$target['state'] = 'failed';
+							$target['error'] = $resolved->get_error_message();
+							$share['targets'][ $account_id ] = $target;
+							Rizamo_Post_Data::save_share( $post_id, $share );
+						}
+						continue;
+					}
+					if ( isset( $resolved['skip'] ) ) {
+						$target['state'] = 'skipped';
+						$target['error'] = $resolved['skip'];
+						$share['targets'][ $account_id ] = $target;
+						Rizamo_Post_Data::save_share( $post_id, $share );
+						continue;
+					}
+					$target['discord'] = $resolved['options'];
 				}
 
 				list( $body, $note, $as_draft ) = self::body( $share, $account_id, $target );
@@ -566,6 +593,12 @@ class Rizamo_Publisher {
 					$note     = __( 'Saved as a draft in Rizamo: YouTube needs to know whether the video is made for kids. Answer it there, then schedule it.', 'rizamo' );
 				}
 				$options['youtube'] = $youtube;
+				break;
+
+			case 'discord':
+				if ( ! empty( $target['discord'] ) ) {
+					$options['discord'] = $target['discord'];
+				}
 				break;
 
 			case 'google':

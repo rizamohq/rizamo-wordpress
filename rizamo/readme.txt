@@ -4,7 +4,7 @@ Tags: auto post, social media scheduler, social media automation, tiktok, woocom
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,7 +12,7 @@ Auto post blog posts and WooCommerce products to Instagram, Facebook, TikTok, Li
 
 == Description ==
 
-Auto post your blog posts and WooCommerce products to social media when you publish them: Instagram, Facebook, Threads, LinkedIn, YouTube, TikTok, Google Business Profile, X, Bluesky and Telegram. Or schedule them for later, in the editor you already use.
+Auto post your blog posts and WooCommerce products to social media when you publish them: Instagram, Facebook, Threads, LinkedIn, YouTube, TikTok, Google Business Profile, X, Bluesky, Telegram and Discord. Or schedule them for later, in the editor you already use.
 
 Every one of these networks, and WooCommerce, works on the free plan. X charges for each post, which you pay from a prepaid balance in Rizamo: $0.018 a post, or $0.23 with a link.
 
@@ -63,11 +63,11 @@ Yes. Rizamo connects to each network and publishes for you. It is free for 2 soc
 
 = Which networks can I post to? =
 
-Instagram (business and creator accounts), Facebook Pages, TikTok, Threads, LinkedIn (profiles and Pages), YouTube, Google Business Profile, X, Bluesky, and Telegram channels and groups.
+Instagram (business and creator accounts), Facebook Pages, TikTok, Threads, LinkedIn (profiles and Pages), YouTube, Google Business Profile, X, Bluesky, Telegram channels and groups, and Discord servers.
 
 = How do I connect an account? =
 
-In Settings, Rizamo, under Social accounts, click the network. You log in on the network and come back. For Telegram, you add Rizamo's bot to your channel or group.
+In Settings, Rizamo, under Social accounts, click the network. You log in on the network and come back. For Telegram, you add Rizamo's bot to your channel or group, and for Discord to your server.
 
 = Can I auto post to Instagram for free? =
 
@@ -80,6 +80,10 @@ Yes, on the free plan too. A product shares when you publish it, with its image,
 = What does posting to X cost? =
 
 X charges for each post an app makes, so posts on X are paid from a prepaid balance in Rizamo: $0.018 a post, or $0.23 when the text has a link. Alt text on the image adds $0.006. The editor shows the cost before you publish, and X is off until you tick it. When the balance runs out, posts to X wait and go out once you top it up.
+
+= Which Discord channel does a post go to? =
+
+The one you pick. Choose each server's channel in Settings, Rizamo, and change it on any post. A post in a forum or media channel takes the post's title and the tags you pick. With no channel, nothing goes to Discord.
 
 = What is a brand? =
 
@@ -129,9 +133,10 @@ What is sent to Rizamo (api.rizamo.com), and when:
 
 * **When you save or test the API key, open the settings, or open the editor:** the API key, to read your brands, their social accounts, your plan, your balance and what one more account costs. With an X account, also two sample texts ("Rizamo" and "https://rizamo.com"), to read what X charges. Nothing is posted.
 * **When you connect an account:** the network and the brand, and the address of this site's settings page, where the network sends you back.
-* **When a post shares (on publish, or when you click Share now):** each network's caption, the post's link and title, the image or video (its address on your site, or the file itself when Rizamo cannot download it), its alternative text, the accounts, the time to post, and the choices you made for TikTok, YouTube and Google Business.
+* **When a post shares (on publish, or when you click Share now):** each network's caption, the post's link and title, the image or video (its address on your site, or the file itself when Rizamo cannot download it), its alternative text, the accounts, the time to post, and the choices you made for TikTok, YouTube, Google Business and Discord (the channel and its tags).
 * **With short links on:** the post's link, with the network as its UTM source.
 * **When you post to TikTok from WordPress:** the TikTok account, to read the choices TikTok allows it.
+* **With a Discord account, in the settings, the editor, and when a post shares:** the Discord account, to read its server's channels and a forum's tags.
 * **While a share goes out, and when you open the post:** the ids of the posts Rizamo made, to read their status, links and clicks.
 
 Rizamo then publishes to the networks you chose, under their own terms. The plugin sends nothing about your site's visitors, adds nothing to your public pages, and does not track you.
@@ -150,6 +155,9 @@ The TikTok choices in the editor link to TikTok's [Music Usage Confirmation](htt
 
 == Changelog ==
 
+= 1.2.0 =
+* Discord: post to a channel of your server, with its own caption. Pick each server's channel in Settings, Rizamo, and change it on any post. A forum or media channel's post takes the post's title and the tags you pick.
+
 = 1.1.0 =
 * X, Bluesky and Telegram, each with its own caption and limit.
 * X charges for each post: the editor shows the cost before you publish, and X is off for new posts until you tick it.
@@ -164,6 +172,9 @@ The TikTok choices in the editor link to TikTok's [Music Usage Confirmation](htt
 * First version: shares posts and WooCommerce products to Instagram, Facebook, TikTok, Threads, LinkedIn, YouTube and Google Business through Rizamo.
 
 == Upgrade Notice ==
+
+= 1.2.0 =
+Adds Discord.
 
 = 1.1.0 =
 Adds X, Bluesky and Telegram, and connects LinkedIn from the settings page.

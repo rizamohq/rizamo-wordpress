@@ -49,11 +49,13 @@ class Rizamo_Admin_Settings {
 	}
 
 	/**
-	 * Loads the page's styles.
+	 * Loads the page's styles, and the script that shows the tags and note of the Discord channel picked.
 	 */
 	public static function styles() {
 		Rizamo_Editor::register_shared();
 		wp_enqueue_style( 'rizamo-admin' );
+		wp_enqueue_script( 'rizamo-shared' );
+		wp_add_inline_script( 'rizamo-shared', 'if ( window.rizamoDiscord ) { window.rizamoDiscord.wire( document ); }' );
 	}
 
 	/**
@@ -160,6 +162,9 @@ class Rizamo_Admin_Settings {
 		$flag    = static function ( $value ) {
 			return is_scalar( $value ) || null === $value ? ! empty( $value ) : null;
 		};
+		$discord = static function ( $value ) {
+			return is_array( $value ) ? Rizamo_Discord::clean_choices( $value ) : null;
+		};
 		// In the order of Rizamo_Settings::defaults(), so clean settings come back exactly as they went in.
 		return array(
 			'api_key'          => $pick( 'api_key', $text ),
@@ -170,6 +175,7 @@ class Rizamo_Admin_Settings {
 			'template'         => $pick( 'template', $caption ),
 			'product_template' => $pick( 'product_template', $caption ),
 			'short_links'      => $pick( 'short_links', $flag ),
+			'discord'          => $pick( 'discord', $discord ),
 		);
 	}
 
@@ -211,12 +217,18 @@ class Rizamo_Admin_Settings {
 		if ( $new_profile !== $old['profile_id'] ) {
 			$out['profile_id']       = $new_profile;
 			$out['default_accounts'] = array();
+			$out['discord']          = array();
 			if ( '' !== $new_profile ) {
 				$out['default_accounts'] = self::preselect( new Rizamo_Api( $out['api_key'] ), $new_profile );
 			}
-		} elseif ( isset( $input['accounts_shown'] ) ) {
-			$accounts                = isset( $input['default_accounts'] ) && is_array( $input['default_accounts'] ) ? $input['default_accounts'] : array();
-			$out['default_accounts'] = array_values( array_filter( array_map( array( 'Rizamo_Post_Data', 'clean_id' ), $accounts ) ) );
+		} else {
+			if ( isset( $input['accounts_shown'] ) ) {
+				$accounts                = isset( $input['default_accounts'] ) && is_array( $input['default_accounts'] ) ? $input['default_accounts'] : array();
+				$out['default_accounts'] = array_values( array_filter( array_map( array( 'Rizamo_Post_Data', 'clean_id' ), $accounts ) ) );
+			}
+			if ( isset( $input['discord_shown'] ) ) {
+				$out['discord'] = self::read_discord( isset( $input['discord'] ) && is_array( $input['discord'] ) ? $input['discord'] : array(), $old['discord'] );
+			}
 		}
 
 		if ( isset( $input['sharing_shown'] ) ) {
@@ -241,8 +253,71 @@ class Rizamo_Admin_Settings {
 	}
 
 	/**
-	 * The accounts a new brand posts to by default: every account that can post, but YouTube, which needs a video, and
-	 * paid networks (X), whose posts cost money.
+	 * Reads the Discord channels new posts go to, one for each Discord account of the brand. A channel is kept only when
+	 * it is one of the server's (when the channels can be read), with the tags of a forum or media channel that are its
+	 * own. An account the form did not send keeps its channel; an empty one has none.
+	 *
+	 * @param array<string, mixed> $input Submitted choices, keyed by account: `channel`, and `tags` keyed by channel.
+	 * @param mixed                $saved The saved choices.
+	 * @return array<string, array{channel: string, tags: string[]}>
+	 */
+	private static function read_discord( $input, $saved ) {
+		$out      = Rizamo_Discord::clean_choices( $saved );
+		$accounts = Rizamo_Settings::accounts();
+		if ( is_wp_error( $accounts ) ) {
+			return $out;
+		}
+		$kept = array();
+		foreach ( $accounts as $account ) {
+			if ( 'discord' !== $account['network'] ) {
+				continue;
+			}
+			$id    = $account['id'];
+			$given = isset( $input[ $id ] ) && is_array( $input[ $id ] ) ? $input[ $id ] : array();
+			if ( ! array_key_exists( 'channel', $given ) || ! is_string( $given['channel'] ) ) {
+				// Not sent, such as a channel Rizamo can no longer post in, shown but not choosable: kept as it was.
+				if ( isset( $out[ $id ] ) ) {
+					$kept[ $id ] = $out[ $id ];
+				}
+				continue;
+			}
+			$channel = trim( sanitize_text_field( $given['channel'] ) );
+			if ( '' === $channel ) {
+				continue;
+			}
+			if ( ! preg_match( Rizamo_Discord::ID, $channel ) ) {
+				if ( isset( $out[ $id ] ) ) {
+					$kept[ $id ] = $out[ $id ];
+				}
+				continue;
+			}
+			$tags = isset( $given['tags'][ $channel ] ) && is_array( $given['tags'][ $channel ] ) ? array_values( array_filter( $given['tags'][ $channel ], 'is_string' ) ) : array();
+			$list = Rizamo_Discord::channels( $id );
+			if ( ! is_wp_error( $list ) ) {
+				$found = Rizamo_Discord::find( $list, $channel );
+				if ( ! $found ) {
+					if ( isset( $out[ $id ] ) ) {
+						$kept[ $id ] = $out[ $id ];
+					}
+					continue;
+				}
+				$tags = Rizamo_Discord::is_forum( $found['kind'] ) ? array_values( array_intersect( $tags, array_column( $found['tags'], 'id' ) ) ) : array();
+				if ( $found['requiresTag'] && ! $tags && function_exists( 'add_settings_error' ) ) {
+					/* translators: 1: a Discord server's name, 2: a channel's name, such as ideas. */
+					add_settings_error( self::PAGE, 'rizamo_discord_tag', sprintf( __( 'Discord %1$s: #%2$s asks every post for a tag. Pick one, or posts there are not sent.', 'rizamo' ), $account['handle'], $found['name'] ), 'warning' );
+				}
+			}
+			$kept[ $id ] = array(
+				'channel' => $channel,
+				'tags'    => $tags,
+			);
+		}
+		return Rizamo_Discord::clean_choices( $kept );
+	}
+
+	/**
+	 * The accounts a new brand posts to by default: every account that can post, but YouTube, which needs a video, paid
+	 * networks (X), whose posts cost money, and Discord, which needs a channel picked first.
 	 *
 	 * @param Rizamo_Api $api        API client with the key to use.
 	 * @param string     $profile_id Brand.
@@ -257,7 +332,7 @@ class Rizamo_Admin_Settings {
 		foreach ( $accounts as $account ) {
 			$network = isset( $account['network'] ) ? (string) $account['network'] : '';
 			$rules   = Rizamo_Networks::get( $network );
-			if ( 'youtube' !== $network && ! Rizamo_Networks::is_paid( $network ) && $rules['live'] && isset( $account['status'] ) && 'disconnected' !== $account['status'] ) {
+			if ( ! in_array( $network, array( 'youtube', 'discord' ), true ) && ! Rizamo_Networks::is_paid( $network ) && $rules['live'] && isset( $account['status'] ) && 'disconnected' !== $account['status'] ) {
 				$ids[] = (string) $account['id'];
 			}
 		}
@@ -324,6 +399,7 @@ class Rizamo_Admin_Settings {
 				'api_key'          => '',
 				'profile_id'       => '',
 				'default_accounts' => array(),
+				'discord'          => array(),
 			)
 		);
 		delete_transient( self::BILLING_KEY );
@@ -433,6 +509,9 @@ class Rizamo_Admin_Settings {
 					}
 					if ( Rizamo_Networks::is_paid( $account['network'] ) ) {
 						$message = __( 'Account connected. New posts do not go to X until you tick it below, as X charges for each post.', 'rizamo' );
+					} elseif ( 'discord' === $account['network'] ) {
+						// No channel is picked for it yet, so it is not ticked: a post would have nowhere to go.
+						$message = __( 'Server connected. Pick the channel new posts go to below, then tick it.', 'rizamo' );
 					} elseif ( 'youtube' !== $account['network'] ) {
 						$defaults[] = $account['id'];
 						$message    = __( 'Account connected. New posts share to it by default: change that below.', 'rizamo' );
@@ -479,7 +558,7 @@ class Rizamo_Admin_Settings {
 
 		echo '<div class="wrap rizamo-settings">';
 		echo '<h1>' . esc_html__( 'Rizamo', 'rizamo' ) . '</h1>';
-		echo '<p class="rizamo-lead">' . esc_html__( 'Share your posts and products on Instagram, Facebook, TikTok, Threads, LinkedIn, YouTube, Google Business, X, Bluesky and Telegram, with a caption for each.', 'rizamo' ) . '</p>';
+		echo '<p class="rizamo-lead">' . esc_html__( 'Share your posts and products on Instagram, Facebook, TikTok, Threads, LinkedIn, YouTube, Google Business, X, Bluesky, Telegram and Discord, with a caption for each.', 'rizamo' ) . '</p>';
 
 		$notice = get_transient( 'rizamo_notice_' . get_current_user_id() );
 		if ( is_array( $notice ) ) {
@@ -564,6 +643,7 @@ class Rizamo_Admin_Settings {
 			echo '<input type="hidden" name="' . esc_attr( $option ) . '[accounts_shown]" value="1" />';
 			echo '<table class="widefat striped rizamo-accounts"><thead><tr><th>' . esc_html__( 'Account', 'rizamo' ) . '</th><th>' . esc_html__( 'State', 'rizamo' ) . '</th><th>' . esc_html__( 'New posts go here', 'rizamo' ) . '</th></tr></thead><tbody>';
 			$defaults = (array) $settings['default_accounts'];
+			$discord  = Rizamo_Discord::clean_choices( $settings['discord'] );
 			foreach ( $accounts as $account ) {
 				$rules   = Rizamo_Networks::get( $account['network'] );
 				$problem = $rules['live'] ? Rizamo_Settings::account_problem( $account ) : __( 'Not available yet.', 'rizamo' );
@@ -587,9 +667,13 @@ class Rizamo_Admin_Settings {
 				if ( Rizamo_Networks::is_paid( $account['network'] ) ) {
 					echo '<br /><span class="description">' . esc_html( Rizamo_Settings::x_cost_text() ) . '</span>';
 				}
+				if ( 'discord' === $account['network'] && empty( $discord[ $account['id'] ] ) ) {
+					echo '<br /><span class="description">' . esc_html__( 'Pick its channel below.', 'rizamo' ) . '</span>';
+				}
 				echo '</td><td><label><input type="checkbox" name="' . esc_attr( $option ) . '[default_accounts][]" value="' . esc_attr( $account['id'] ) . '" ' . checked( in_array( $account['id'], $defaults, true ), true, false ) . ' ' . disabled( ! $rules['live'], true, false ) . ' /><span class="screen-reader-text">' . esc_html( $label ) . '</span></label></td></tr>';
 			}
 			echo '</tbody></table>';
+			self::render_discord( $accounts, $discord, $option );
 		}
 
 		echo '<h3>' . esc_html__( 'Connect another account', 'rizamo' ) . '</h3>';
@@ -611,7 +695,7 @@ class Rizamo_Admin_Settings {
 			echo '<a class="button" href="' . esc_url( $link ) . '">' . esc_html( $rules['name'] ) . '</a> ';
 		}
 		echo '</p>';
-		echo '<p class="description">' . esc_html__( 'Facebook also brings the Instagram accounts linked to your Pages. For Telegram, you add Rizamo\'s bot to your channel or group.', 'rizamo' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Facebook also brings the Instagram accounts linked to your Pages. For Telegram, you add Rizamo\'s bot to your channel or group, and for Discord to your server.', 'rizamo' ) . '</p>';
 
 		$billing = self::billing();
 		if ( $billing && isset( $billing['balance']['amount'] ) && ! is_wp_error( $accounts ) && in_array( 'x', wp_list_pluck( $accounts, 'network' ), true ) ) {
@@ -633,6 +717,42 @@ class Rizamo_Admin_Settings {
 			echo '<p class="description">' . esc_html__( 'Rizamo is free for 2 social accounts, then from $4 per account a month. Rizamo bills it, not this site.', 'rizamo' ) . '</p>';
 		}
 		echo '</div>';
+	}
+
+	/**
+	 * Prints the channel new posts go to on each Discord account of the brand.
+	 *
+	 * @param array<int, array<string, mixed>>                     $accounts The brand's accounts.
+	 * @param array<string, array{channel: string, tags: string[]}> $discord  The saved channels, by account.
+	 * @param string                                               $option   Option name for the fields.
+	 */
+	private static function render_discord( $accounts, $discord, $option ) {
+		$servers = array_filter(
+			$accounts,
+			static function ( $account ) {
+				return 'discord' === $account['network'];
+			}
+		);
+		if ( ! $servers ) {
+			return;
+		}
+		echo '<h3>' . esc_html__( 'Discord channels', 'rizamo' ) . '</h3>';
+		echo '<p class="description">' . esc_html__( 'Each Discord post goes to one channel of the server. New posts go to the one picked here, and each post can change it.', 'rizamo' ) . '</p>';
+		echo '<input type="hidden" name="' . esc_attr( $option ) . '[discord_shown]" value="1" />';
+		foreach ( $servers as $account ) {
+			Rizamo_Discord::render_picker(
+				array(
+					'name'     => $option . '[discord][' . $account['id'] . ']',
+					'id'       => 'rizamo-discord-' . $account['id'],
+					/* translators: %s: a Discord server's name. */
+					'label'    => sprintf( __( 'Discord %s', 'rizamo' ), $account['handle'] ),
+					'account'  => $account['id'],
+					'choice'   => isset( $discord[ $account['id'] ] ) ? $discord[ $account['id'] ] : null,
+					'channels' => Rizamo_Discord::channels( $account['id'] ),
+					'none'     => __( 'No channel', 'rizamo' ),
+				)
+			);
+		}
 	}
 
 	/**
