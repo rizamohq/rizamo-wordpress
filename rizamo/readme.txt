@@ -4,7 +4,7 @@ Tags: auto post, social media scheduler, social media automation, tiktok, woocom
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -93,6 +93,10 @@ A brand groups the social accounts you post to, such as one brand per website or
 
 TikTok asks every app to show its choices before each post: who can see it, comments, Duet, Stitch and labels. With no answers, the post goes to the TikTok app as a draft and you finish it there. Answer them in the editor's panel to post straight from WordPress.
 
+= Why did my post stay a draft in Rizamo? =
+
+A post waits as a draft in Rizamo when When is "Save as a draft", when it goes to your queue and your brand has no posting times yet (or none free in the next 90 days), or when a YouTube video does not say whether it is made for kids. The posts list says how many wait, and each one's mark opens it in Rizamo to schedule or post. To stop it, add posting times to your brand in Rizamo, or set When to "When the post is published".
+
 = Why is YouTube not shared? =
 
 YouTube takes videos only. Choose a video in the panel's "Image or video", and say whether it is made for kids, which YouTube asks of every video.
@@ -131,13 +135,13 @@ This plugin connects to Rizamo, a social media publishing service run by Swonkie
 
 What is sent to Rizamo (api.rizamo.com), and when:
 
-* **When you save or test the API key, open the settings, or open the editor:** the API key, to read your brands, their social accounts, your plan, your balance and what one more account costs. With an X account, also two sample texts ("Rizamo" and "https://rizamo.com"), to read what X charges. Nothing is posted.
+* **When you save or test the API key, open the settings, or open the editor:** the API key, to read your brands, their social accounts, your plan, your balance and what one more account costs. With When set to your queue, the settings also read whether your brand has posting times. With an X account, also two sample texts ("Rizamo" and "https://rizamo.com"), to read what X charges. Nothing is posted.
 * **When you connect an account:** the network and the brand, and the address of this site's settings page, where the network sends you back.
 * **When a post shares (on publish, or when you click Share now):** each network's caption, the post's link and title, the image or video (its address on your site, or the file itself when Rizamo cannot download it), its alternative text, the accounts, the time to post, and the choices you made for TikTok, YouTube, Google Business and Discord (the channel and its tags).
 * **With short links on:** the post's link, with the network as its UTM source.
 * **When you post to TikTok from WordPress:** the TikTok account, to read the choices TikTok allows it.
 * **With a Discord account, in the settings, the editor, and when a post shares:** the Discord account, to read its server's channels and a forum's tags.
-* **While a share goes out, and when you open the post:** the ids of the posts Rizamo made, to read their status, links and clicks.
+* **While a share goes out, and when you open the post:** the ids of the posts Rizamo made, to read their status, links and clicks. While posts wait as drafts in Rizamo, the newest 20 are read again at most once an hour, when you open the posts list.
 
 Rizamo then publishes to the networks you chose, under their own terms. The plugin sends nothing about your site's visitors, adds nothing to your public pages, and does not track you.
 
@@ -154,6 +158,10 @@ The TikTok choices in the editor link to TikTok's [Music Usage Confirmation](htt
 5. A WooCommerce product, with its price in each caption.
 
 == Changelog ==
+
+= 1.2.1 =
+* Posts waiting as drafts in Rizamo: the posts lists say how many there are, with a link to finish them, and each one's mark opens it in Rizamo. The plugin now checks them again, so one you schedule or send in Rizamo shows as such.
+* Settings, Rizamo warns when "When" is the queue and your brand has no posting times yet, which saves every post as a draft.
 
 = 1.2.0 =
 * Discord: post to a channel of your server, with its own caption. Pick each server's channel in Settings, Rizamo, and change it on any post. A forum or media channel's post takes the post's title and the tags you pick.
@@ -172,6 +180,9 @@ The TikTok choices in the editor link to TikTok's [Music Usage Confirmation](htt
 * First version: shares posts and WooCommerce products to Instagram, Facebook, TikTok, Threads, LinkedIn, YouTube and Google Business through Rizamo.
 
 == Upgrade Notice ==
+
+= 1.2.1 =
+Shows posts waiting as drafts in Rizamo, and warns when your queue has no posting times.
 
 = 1.2.0 =
 Adds Discord.

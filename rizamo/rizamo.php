@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Rizamo: Social Media Auto Post and Scheduler for Blogs and WooCommerce
  * Description:       Share your posts and WooCommerce products on Instagram, Facebook, TikTok, Threads, LinkedIn, YouTube, Google Business, X, Bluesky, Telegram and Discord when they go live, with a caption for each network.
- * Version:           1.2.0
+ * Version:           1.2.1
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            Rizamo
@@ -18,7 +18,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'RIZAMO_VERSION', '1.2.0' );
+define( 'RIZAMO_VERSION', '1.2.1' );
 define( 'RIZAMO_FILE', __FILE__ );
 define( 'RIZAMO_DIR', plugin_dir_path( __FILE__ ) );
 define( 'RIZAMO_URL', plugin_dir_url( __FILE__ ) );
@@ -31,6 +31,7 @@ require_once RIZAMO_DIR . 'includes/class-rizamo-captions.php';
 require_once RIZAMO_DIR . 'includes/class-rizamo-post-data.php';
 require_once RIZAMO_DIR . 'includes/class-rizamo-queue.php';
 require_once RIZAMO_DIR . 'includes/class-rizamo-publisher.php';
+require_once RIZAMO_DIR . 'includes/class-rizamo-drafts.php';
 require_once RIZAMO_DIR . 'includes/class-rizamo-rest.php';
 require_once RIZAMO_DIR . 'includes/class-rizamo-editor.php';
 require_once RIZAMO_DIR . 'includes/class-rizamo-meta-box.php';
@@ -50,6 +51,7 @@ function rizamo_boot() {
 	Rizamo_Post_Data::init();
 	Rizamo_Queue::init();
 	Rizamo_Publisher::init();
+	Rizamo_Drafts::init();
 	Rizamo_Rest::init();
 	Rizamo_Editor::init();
 	Rizamo_Meta_Box::init();

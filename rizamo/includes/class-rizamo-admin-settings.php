@@ -787,7 +787,11 @@ class Rizamo_Admin_Settings {
 		foreach ( $when as $value => $label ) {
 			echo '<option value="' . esc_attr( $value ) . '" ' . selected( $settings['default_when'], $value, false ) . '>' . esc_html( $label ) . '</option>';
 		}
-		echo '</select></td></tr>';
+		echo '</select>';
+		if ( 'queue' === $settings['default_when'] && Rizamo_Settings::queue_is_empty() ) {
+			echo '<p class="description"><span class="rizamo-dot is-bad" aria-hidden="true"></span> ' . esc_html__( 'This brand has no posting times in Rizamo yet, so each post is saved there as a draft and goes nowhere.', 'rizamo' ) . ' <a href="' . esc_url( Rizamo_Api::app_link( '/settings?tab=accounts&profile=' . rawurlencode( (string) $settings['profile_id'] ) ) ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Add posting times in Rizamo', 'rizamo' ) . '</a></p>';
+		}
+		echo '</td></tr>';
 
 		echo '<tr><th scope="row"><label for="rizamo-template">' . esc_html__( 'Caption', 'rizamo' ) . '</label></th><td>';
 		echo '<textarea id="rizamo-template" class="large-text code" rows="5" name="' . esc_attr( $option ) . '[template]">' . esc_textarea( $settings['template'] ) . '</textarea>';

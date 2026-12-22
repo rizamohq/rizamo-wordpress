@@ -311,5 +311,6 @@ class Rizamo_Post_Data {
 		$shares                 = self::shares( $post_id );
 		$shares[ $share['id'] ] = $share;
 		update_post_meta( $post_id, self::SHARES_META, $shares );
+		Rizamo_Drafts::mark( $post_id, $shares );
 	}
 }

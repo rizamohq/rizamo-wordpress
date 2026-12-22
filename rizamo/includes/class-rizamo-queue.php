@@ -14,7 +14,7 @@ class Rizamo_Queue {
 
 	const GROUP = 'rizamo';
 
-	const HOOKS = array( 'rizamo_run_share', 'rizamo_refresh_share' );
+	const HOOKS = array( 'rizamo_run_share', 'rizamo_refresh_share', 'rizamo_check_drafts', 'rizamo_mark_drafts' );
 
 	/**
 	 * Nothing to hook: the publisher adds the job callbacks.
