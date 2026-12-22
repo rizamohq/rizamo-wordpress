@@ -157,6 +157,10 @@ class Rizamo_Post_Data {
 				'button' => isset( $data['google']['button'] ) && in_array( $data['google']['button'], self::GOOGLE_BUTTONS, true ) ? $data['google']['button'] : 'learn_more',
 			);
 		}
+		if ( isset( $data['discord'] ) && is_array( $data['discord'] ) ) {
+			// Each Discord account's channel and tags, keyed by account.
+			$out['discord'] = Rizamo_Discord::clean_choices( $data['discord'] );
+		}
 		return $out;
 	}
 
@@ -206,6 +210,7 @@ class Rizamo_Post_Data {
 			'google'    => array(
 				'button' => 'product' === $post->post_type ? 'shop' : 'learn_more',
 			),
+			'discord'   => Rizamo_Discord::defaults(),
 		);
 	}
 
@@ -230,7 +235,8 @@ class Rizamo_Post_Data {
 		$raw      = json_decode( (string) get_post_meta( $post->ID, self::META, true ), true );
 		$own      = is_array( $raw ) ? self::clean( $raw ) : array();
 		$settings = array_merge( $defaults, $own );
-		foreach ( array( 'tiktok', 'youtube', 'google' ) as $group ) {
+		// Discord's choices are by account: a post's own channel for an account over the one in Settings, Rizamo.
+		foreach ( array( 'tiktok', 'youtube', 'google', 'discord' ) as $group ) {
 			$settings[ $group ] = array_merge( $defaults[ $group ], isset( $own[ $group ] ) ? $own[ $group ] : array() );
 		}
 		return $settings;

@@ -5,6 +5,7 @@
 	'use strict';
 
 	var captions = window.rizamoCaptions;
+	var discord = window.rizamoDiscord;
 	var __ = wp.i18n.__;
 	var sprintf = wp.i18n.sprintf;
 	var PRIVACY_LABELS = {
@@ -78,6 +79,18 @@
 			$box.find( '.rizamo-network-box' ).each( function () {
 				$( this ).prop( 'hidden', ! networks[ $( this ).data( 'network' ) ] );
 			} );
+			// Each Discord server's channel, while its account is ticked, and the title a forum's post takes.
+			var ticked = {};
+			$box.find( 'input[name="rizamo[accounts][]"]:checked' ).each( function () {
+				ticked[ $( this ).val() ] = true;
+			} );
+			$box.find( '.rizamo-discord' ).each( function () {
+				$( this ).prop( 'hidden', ! ticked[ String( $( this ).attr( 'data-account' ) ) ] );
+			} );
+			if ( discord ) {
+				var v = currentValues();
+				$box.find( '.rizamo-discord__title-text' ).text( discord.title( v.title, $box.find( '#rizamo-caption-discord' ).val(), v.site ) );
+			}
 			var when = $box.find( 'input[name="rizamo[when]"]:checked' ).val();
 			$box.find( '.rizamo-at' ).prop( 'hidden', 'schedule' !== when );
 			var tiktokPublish = 'publish' === $box.find( 'input[name="rizamo[tiktok][mode]"]:checked' ).val();
@@ -174,6 +187,9 @@
 		} );
 		$box.on( 'change', 'input', update );
 		$( '#title, #excerpt' ).on( 'input', update );
+		if ( discord ) {
+			discord.wire( $box[ 0 ] );
+		}
 
 		// The image or video.
 		var frame = null;

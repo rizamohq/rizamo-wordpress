@@ -121,6 +121,15 @@ class Rizamo_Networks {
 				'live'        => true,
 				'connectable' => true,
 			),
+			// A media channel's post needs a file: Rizamo_Discord::target() checks the channel picked.
+			'discord'   => array(
+				'name'        => 'Discord',
+				'limit'       => 2000,
+				'unit'        => 'utf16',
+				'media'       => 'optional',
+				'live'        => true,
+				'connectable' => true,
+			),
 			'pinterest' => array(
 				'name'        => 'Pinterest',
 				'limit'       => 500,

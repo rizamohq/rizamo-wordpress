@@ -266,7 +266,7 @@ class Rizamo_Api {
 	/**
 	 * A one-time link where a person connects an account on a network.
 	 *
-	 * @param string $network      instagram, facebook, tiktok, threads, youtube or google.
+	 * @param string $network      A network that connects from the plugin, such as instagram or discord.
 	 * @param string $profile_id   The brand the new accounts join.
 	 * @param string $redirect_url Where the person comes back to, or an empty string for Rizamo's own page.
 	 * @return array<string, mixed>|WP_Error
@@ -287,6 +287,17 @@ class Rizamo_Api {
 	 */
 	public function tiktok_creator_info( $account_id ) {
 		return $this->request( 'GET', '/accounts/' . rawurlencode( $account_id ) . '/tiktok/creator-info' );
+	}
+
+	/**
+	 * A Discord account's channels, read from Discord now: each with its kind, whether Rizamo can post there, and a
+	 * forum's tags.
+	 *
+	 * @param string $account_id Discord account id.
+	 * @return array<string, mixed>|WP_Error
+	 */
+	public function discord_channels( $account_id ) {
+		return $this->request( 'GET', '/accounts/' . rawurlencode( $account_id ) . '/discord/channels' );
 	}
 
 	/**

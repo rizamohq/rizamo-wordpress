@@ -174,6 +174,9 @@ class Rizamo_Meta_Box {
 		if ( ! empty( $networks['google'] ) ) {
 			self::render_google( $settings );
 		}
+		if ( ! empty( $networks['discord'] ) ) {
+			self::render_discord( $post, $settings, $accounts, $media );
+		}
 
 		echo '<p><label><input type="checkbox" name="rizamo[shortLink]" value="1" ' . checked( ! empty( $settings['shortLink'] ), true, false ) . ' /> ' . esc_html__( 'Count clicks with a Rizamo short link', 'rizamo' ) . '</label></p>';
 
@@ -336,6 +339,67 @@ class Rizamo_Meta_Box {
 	}
 
 	/**
+	 * Prints the channel picker of each Discord account, shown while the account is ticked.
+	 *
+	 * @param WP_Post                          $post     The post.
+	 * @param array<string, mixed>             $settings The post's settings.
+	 * @param array<int, array<string, mixed>> $accounts The brand's accounts, as the editor's data gives them.
+	 * @param array{id: int, type: string}     $media    The file to post.
+	 */
+	private static function render_discord( $post, $settings, $accounts, $media ) {
+		$caption = isset( $settings['captions']['discord'] ) && '' !== trim( $settings['captions']['discord'] ) ? $settings['captions']['discord'] : Rizamo_Captions::default_caption( $post, 'discord', $media['type'] );
+		$title   = Rizamo_Discord::title( Rizamo_Captions::plain( get_the_title( $post ) ), $caption, Rizamo_Captions::plain( get_bloginfo( 'name' ) ) );
+		foreach ( $accounts as $account ) {
+			if ( 'discord' !== $account['network'] || ! $account['live'] ) {
+				continue;
+			}
+			Rizamo_Discord::render_picker(
+				array(
+					'name'     => 'rizamo[discord][' . $account['id'] . ']',
+					'id'       => 'rizamo-discord-' . $account['id'],
+					/* translators: %s: a Discord server's name. */
+					'label'    => sprintf( __( 'Discord channel for %s', 'rizamo' ), $account['handle'] ),
+					'account'  => $account['id'],
+					'choice'   => isset( $settings['discord'][ $account['id'] ] ) ? $settings['discord'][ $account['id'] ] : null,
+					'channels' => Rizamo_Discord::channels( $account['id'] ),
+					'title'    => $title,
+					'hidden'   => ! in_array( $account['id'], $settings['accounts'], true ),
+				)
+			);
+		}
+	}
+
+	/**
+	 * The Discord channels and tags the box sent, over the post's: an account the box did not send keeps its channel.
+	 *
+	 * @param array<string, mixed> $input   The box's fields.
+	 * @param mixed                $current The post's channels, by account.
+	 * @return array<string, mixed>
+	 */
+	private static function read_discord( $input, $current ) {
+		$discord = is_array( $current ) ? $current : array();
+		if ( ! isset( $input['discord'] ) || ! is_array( $input['discord'] ) ) {
+			return $discord;
+		}
+		foreach ( $input['discord'] as $account_id => $choice ) {
+			// A channel Rizamo can no longer post in shows, but is not sent: it stays as it was.
+			if ( ! is_array( $choice ) || ! isset( $choice['channel'] ) || ! is_string( $choice['channel'] ) ) {
+				continue;
+			}
+			$channel = trim( $choice['channel'] );
+			if ( '' === $channel ) {
+				unset( $discord[ $account_id ] );
+				continue;
+			}
+			$discord[ $account_id ] = array(
+				'channel' => $channel,
+				'tags'    => isset( $choice['tags'][ $channel ] ) && is_array( $choice['tags'][ $channel ] ) ? array_values( $choice['tags'][ $channel ] ) : array(),
+			);
+		}
+		return $discord;
+	}
+
+	/**
 	 * Saves the box with the post, and shares it now when asked.
 	 *
 	 * @param int     $post_id Post id.
@@ -382,6 +446,7 @@ class Rizamo_Meta_Box {
 			'tiktok'    => $tiktok,
 			'youtube'   => isset( $input['youtube'] ) && is_array( $input['youtube'] ) ? $input['youtube'] : array(),
 			'google'    => isset( $input['google'] ) && is_array( $input['google'] ) ? $input['google'] : array(),
+			'discord'   => self::read_discord( $input, $current['discord'] ),
 		);
 		Rizamo_Post_Data::save( $post_id, $settings );
 

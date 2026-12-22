@@ -30,6 +30,7 @@
 	var MediaUpload = blockEditor.MediaUpload;
 	var MediaUploadCheck = blockEditor.MediaUploadCheck;
 	var captions = window.rizamoCaptions;
+	var discord = window.rizamoDiscord;
 	var NETWORKS = captions.networks;
 	var NETWORK_ORDER = Object.keys( NETWORKS );
 	var META = '_rizamo';
@@ -59,6 +60,8 @@
 		} );
 		out.captions = Object.assign( {}, own.captions || {} );
 		out.accounts = Array.isArray( out.accounts ) ? out.accounts : [];
+		// Discord's channel by account: the post's own over the one in the settings.
+		out.discord = Object.assign( {}, defaults.discord || {}, own.discord || {} );
 		return out;
 	}
 
@@ -136,9 +139,127 @@
 		return 0 === mime.indexOf( 'image/' ) ? 'image' : '';
 	}
 
+	/* ---------- Discord's channels ---------- */
+
+	// Each account's channels, read once for the panel and the pre-publish check, again on "Try again".
+	var discordLoads = {};
+
+	function loadDiscord( id, fresh ) {
+		if ( fresh || ! discordLoads[ id ] ) {
+			discordLoads[ id ] = apiFetch( { path: '/rizamo/v1/discord/' + id + ( fresh ? '?fresh=1' : '' ) } ).then(
+				function ( answer ) {
+					return { items: answer && Array.isArray( answer.items ) ? answer.items : [] };
+				},
+				function ( e ) {
+					return { error: e && e.message ? e.message : __( 'Could not read the Discord channels.', 'rizamo' ) };
+				}
+			);
+		}
+		return discordLoads[ id ];
+	}
+
+	function discordIds( settings, accounts ) {
+		return settings
+			? accounts.filter( function ( a ) {
+				return 'discord' === a.network && a.live && settings.accounts.indexOf( a.id ) !== -1;
+			} ).map( function ( a ) {
+				return a.id;
+			} )
+			: [];
+	}
+
+	// The channels of the ticked Discord accounts, by account: `items`, or `error`, or nothing while they load.
+	function useDiscord( ids ) {
+		var key = ids.join( ',' );
+		var infoState = useState( {} );
+		var infos = infoState[ 0 ];
+		var setInfos = infoState[ 1 ];
+		var roundState = useState( 0 );
+		var round = roundState[ 0 ];
+		var setRound = roundState[ 1 ];
+		useEffect( function () {
+			var live = true;
+			ids.forEach( function ( id ) {
+				loadDiscord( id ).then( function ( info ) {
+					if ( live ) {
+						setInfos( function ( before ) {
+							var next = Object.assign( {}, before );
+							next[ id ] = info;
+							return next;
+						} );
+					}
+				} );
+			} );
+			return function () {
+				live = false;
+			};
+		}, [ key, round ] );
+		return {
+			infos: infos,
+			retry: function ( id ) {
+				loadDiscord( id, true );
+				setInfos( function ( before ) {
+					var next = Object.assign( {}, before );
+					delete next[ id ];
+					return next;
+				} );
+				setRound( round + 1 );
+			},
+		};
+	}
+
+	// What stops each ticked Discord account's post, as the publisher would say it.
+	function discordProblems( settings, accounts, infos, type ) {
+		var list = [];
+		accounts.forEach( function ( account ) {
+			if ( 'discord' !== account.network || ! account.live || settings.accounts.indexOf( account.id ) === -1 ) {
+				return;
+			}
+			var who = account.networkName + ' ' + account.handle;
+			var choice = settings.discord[ account.id ];
+			if ( ! choice || ! choice.channel ) {
+				/* translators: %s: a Discord server, such as "Discord Lumen". */
+				list.push( sprintf( __( '%s: pick a channel, or the post is not sent there.', 'rizamo' ), who ) );
+				return;
+			}
+			var info = infos ? infos[ account.id ] : null;
+			if ( ! info || ! info.items ) {
+				return;
+			}
+			var channel = discord.find( info.items, choice.channel );
+			if ( ! channel ) {
+				/* translators: %s: a Discord server, such as "Discord Lumen". */
+				list.push( sprintf( __( '%s: the channel picked is no longer in the server. Pick another.', 'rizamo' ), who ) );
+				return;
+			}
+			if ( ! channel.canPost ) {
+				list.push( who + ': #' + channel.name + ': ' + ( channel.problem || __( 'Rizamo cannot post there.', 'rizamo' ) ) );
+				return;
+			}
+			if ( ! discord.isForum( channel.kind ) ) {
+				return;
+			}
+			var known = channel.tags.map( function ( tag ) {
+				return tag.id;
+			} );
+			var tags = ( choice.tags || [] ).filter( function ( id ) {
+				return known.indexOf( id ) !== -1;
+			} );
+			if ( channel.requiresTag && ! tags.length ) {
+				/* translators: 1: a Discord server, such as "Discord Lumen", 2: a channel's name, such as ideas. */
+				list.push( sprintf( __( '%1$s: #%2$s asks every post for a tag. Pick one.', 'rizamo' ), who, channel.name ) );
+			}
+			if ( 'media' === channel.kind && ! type ) {
+				/* translators: 1: a Discord server, such as "Discord Lumen", 2: a channel's name, such as photos. */
+				list.push( sprintf( __( '%1$s: #%2$s is a media channel: the post needs an image or a video.', 'rizamo' ), who, channel.name ) );
+			}
+		} );
+		return list;
+	}
+
 	/* ---------- Problems before publishing ---------- */
 
-	function problems( settings, networks, type, values, template, data ) {
+	function problems( settings, networks, type, values, template, data, discordInfos ) {
 		var list = [];
 		if ( ! settings.enabled || ! settings.accounts.length ) {
 			return list;
@@ -177,6 +298,7 @@
 					list.push( account.networkName + ' ' + account.handle + ': ' + account.problem );
 				}
 			} );
+			list = list.concat( discordProblems( settings, data.accounts, discordInfos, type ) );
 		}
 		return list;
 	}
@@ -522,6 +644,138 @@
 		);
 	}
 
+	function DiscordChoices( props ) {
+		var account = props.account;
+		var choice = props.choice || { channel: '', tags: [] };
+		var info = props.info;
+		/* translators: %s: a Discord server's name. */
+		var label = sprintf( __( 'Discord channel for %s', 'rizamo' ), account.handle );
+		if ( ! info ) {
+			return el( 'div', { className: 'rizamo-network-box' }, el( c.BaseControl, { label: label, id: 'rizamo-discord-' + account.id, __nextHasNoMarginBottom: true }, el( c.Spinner ) ) );
+		}
+		if ( info.error ) {
+			return el(
+				'div',
+				{ className: 'rizamo-network-box' },
+				el(
+					c.BaseControl,
+					{ label: label, id: 'rizamo-discord-' + account.id, __nextHasNoMarginBottom: true },
+					el(
+						c.Notice,
+						{ status: 'error', isDismissible: false },
+						info.error,
+						' ',
+						el( c.Button, { variant: 'link', onClick: props.onRetry }, __( 'Try again', 'rizamo' ) )
+					)
+				)
+			);
+		}
+		var channel = discord.find( info.items, choice.channel );
+		var forum = channel && discord.isForum( channel.kind );
+		var known = forum
+			? channel.tags.map( function ( tag ) {
+				return tag.id;
+			} )
+			: [];
+		var tags = ( choice.tags || [] ).filter( function ( id ) {
+			return known.indexOf( id ) !== -1;
+		} );
+
+		// Discord lists a category's channels together: each run of one category is a group.
+		var groups = [];
+		info.items.forEach( function ( item ) {
+			var last = groups[ groups.length - 1 ];
+			if ( ! last || last.category !== item.category ) {
+				last = { category: item.category, items: [] };
+				groups.push( last );
+			}
+			last.items.push( item );
+		} );
+		var options = [];
+		if ( ! channel ) {
+			options.push( el( 'option', { key: 'none', value: '' }, __( 'Pick a channel', 'rizamo' ) ) );
+		}
+		groups.forEach( function ( group, index ) {
+			var items = group.items.map( function ( item ) {
+				return el( 'option', { key: item.id, value: item.id, disabled: ! item.canPost }, discord.label( item ) );
+			} );
+			options.push( group.category ? el( 'optgroup', { key: 'group-' + index, label: group.category }, items ) : items );
+		} );
+
+		var help;
+		if ( choice.channel && ! channel ) {
+			help = __( 'The channel picked before is no longer in the server. Pick another.', 'rizamo' );
+		} else if ( channel ) {
+			help = ( channel.canPost ? channel.note : channel.problem ) || undefined;
+		}
+
+		return el(
+			'div',
+			{ className: 'rizamo-network-box' },
+			el(
+				c.SelectControl,
+				{
+					label: label,
+					value: channel ? channel.id : '',
+					help: help,
+					onChange: function ( id ) {
+						var next = discord.find( info.items, id );
+						if ( ! next ) {
+							return;
+						}
+						var nextTags = discord.isForum( next.kind )
+							? next.tags.map( function ( tag ) {
+								return tag.id;
+							} ).filter( function ( tagId ) {
+								return ( choice.tags || [] ).indexOf( tagId ) !== -1;
+							} )
+							: [];
+						props.onChange( { channel: next.id, tags: nextTags } );
+					},
+					__nextHasNoMarginBottom: true,
+				},
+				options
+			),
+			forum
+				? el(
+					'p',
+					{ className: 'rizamo-help' },
+					/* translators: %s: the title of the post in a Discord forum. */
+					sprintf( __( 'Title: %s', 'rizamo' ), props.title )
+				)
+				: null,
+			forum && channel.tags.length
+				? el(
+					c.BaseControl,
+					{
+						label: __( 'Tags', 'rizamo' ),
+						id: 'rizamo-discord-tags-' + account.id,
+						help: channel.requiresTag ? __( 'One at least, up to 5.', 'rizamo' ) : __( 'Up to 5.', 'rizamo' ),
+						__nextHasNoMarginBottom: true,
+					},
+					channel.tags.map( function ( tag ) {
+						var on = tags.indexOf( tag.id ) !== -1;
+						return el( c.CheckboxControl, {
+							key: tag.id,
+							label: ( tag.emoji ? tag.emoji + ' ' : '' ) + tag.name,
+							checked: on,
+							disabled: ! on && tags.length >= discord.TAGS,
+							onChange: function ( value ) {
+								var next = tags.filter( function ( id ) {
+									return id !== tag.id;
+								} );
+								if ( value ) {
+									next.push( tag.id );
+								}
+								props.onChange( { channel: channel.id, tags: next } );
+							},
+						} );
+					} )
+				)
+				: null
+		);
+	}
+
 	var GOOGLE_BUTTONS = [
 		{ label: __( 'Learn more', 'rizamo' ), value: 'learn_more' },
 		{ label: __( 'Buy', 'rizamo' ), value: 'shop' },
@@ -617,6 +871,7 @@
 			: [];
 		var tiktokKey = tiktokIds.join( ',' );
 		var wantsTiktok = settings && 'publish' === settings.tiktok.mode && tiktokIds.length > 0;
+		var discordState = useDiscord( discordIds( settings, accounts ) );
 
 		useEffect( function () {
 			if ( ! wantsTiktok ) {
@@ -725,7 +980,8 @@
 			} );
 		}
 
-		var list = problems( settings, networks, type, values, data.template, data );
+		var list = problems( settings, networks, type, values, data.template, data, discordState.infos );
+		var discordTitle = networks.indexOf( 'discord' ) !== -1 ? discord.title( values.title, captionFor( 'discord', settings, values, data.template, type ), values.site ) : '';
 		var whenOptions = [
 			{ label: post.published ? __( 'Now', 'rizamo' ) : __( 'When it is published', 'rizamo' ), value: 'publish' },
 			{ label: __( 'At the next free time in your Rizamo queue', 'rizamo' ), value: 'queue' },
@@ -855,6 +1111,27 @@
 						__nextHasNoMarginBottom: true,
 					} )
 					: null,
+				accounts
+					.filter( function ( account ) {
+						return 'discord' === account.network && account.live && settings.accounts.indexOf( account.id ) !== -1;
+					} )
+					.map( function ( account ) {
+						return el( DiscordChoices, {
+							key: account.id,
+							account: account,
+							choice: settings.discord[ account.id ],
+							info: discordState.infos[ account.id ],
+							title: discordTitle,
+							onRetry: function () {
+								discordState.retry( account.id );
+							},
+							onChange: function ( value ) {
+								var next = Object.assign( {}, settings.discord );
+								next[ account.id ] = value;
+								change( { discord: next } );
+							},
+						} );
+					} ),
 				el( c.CheckboxControl, {
 					label: __( 'Count clicks with a Rizamo short link', 'rizamo' ),
 					help: __( 'Each network gets its own link, so you see which one brings visits.', 'rizamo' ),
@@ -914,7 +1191,9 @@
 				apiFetch( { path: '/rizamo/v1/editor/' + post.id } ).then( setData ).catch( function () {} );
 			}
 		}, [ post.id ] );
-		if ( ! data || ! data.configured || ! data.enabledType || ! data.defaults ) {
+		var ready = data && data.configured && data.enabledType && data.defaults;
+		var discordState = useDiscord( ready ? discordIds( merged( data.defaults, post.own ), data.accounts || [] ) : [] );
+		if ( ! ready ) {
 			return null;
 		}
 		var settings = merged( data.defaults, post.own );
@@ -931,7 +1210,7 @@
 			excerpt: post.excerpt,
 			link: post.link || ( data.values ? data.values.link : '' ),
 		} );
-		var list = problems( settings, networks, type, values, data.template, data );
+		var list = problems( settings, networks, type, values, data.template, data, discordState.infos );
 		var whenText = {
 			publish: __( 'when it is published', 'rizamo' ),
 			queue: __( 'at the next free time in your Rizamo queue', 'rizamo' ),
