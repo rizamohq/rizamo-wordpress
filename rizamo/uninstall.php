@@ -11,12 +11,15 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
 delete_option( 'rizamo_settings' );
 delete_option( 'rizamo_site_token' );
+delete_option( 'rizamo_drafts_marked' );
 delete_transient( 'rizamo_profiles' );
 delete_transient( 'rizamo_billing' );
 
 delete_post_meta_by_key( '_rizamo' );
 delete_post_meta_by_key( '_rizamo_shares' );
 delete_post_meta_by_key( '_rizamo_auto_shared' );
+delete_post_meta_by_key( '_rizamo_draft' );
+delete_metadata( 'user', 0, 'rizamo_drafts_hidden', '', true );
 
 // Transients and locks named after a brand, a person or a share.
 global $wpdb;
@@ -32,6 +35,8 @@ foreach ( $rizamo_like as $rizamo_pattern ) {
 
 wp_unschedule_hook( 'rizamo_run_share' );
 wp_unschedule_hook( 'rizamo_refresh_share' );
+wp_unschedule_hook( 'rizamo_check_drafts' );
+wp_unschedule_hook( 'rizamo_mark_drafts' );
 if ( function_exists( 'as_unschedule_all_actions' ) ) {
 	as_unschedule_all_actions( '', array(), 'rizamo' );
 }

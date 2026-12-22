@@ -1058,6 +1058,19 @@ class Rizamo_Publisher {
 	}
 
 	/**
+	 * Reads a share that waited as a draft again, and follows its posts again if someone scheduled or sent them in Rizamo.
+	 *
+	 * @param int                  $post_id Post id.
+	 * @param array<string, mixed> $share   The share.
+	 */
+	public static function check_again( $post_id, $share ) {
+		$share              = self::refresh( $post_id, $share );
+		$share['refreshes'] = 0;
+		Rizamo_Post_Data::save_share( $post_id, $share );
+		self::schedule_refresh( $post_id, $share );
+	}
+
+	/**
 	 * Reads each post of a share again from Rizamo, and its short links' clicks.
 	 *
 	 * @param int                  $post_id Post id.
@@ -1160,7 +1173,8 @@ class Rizamo_Publisher {
 		}
 		if ( 'draft' === $target['post_status'] ) {
 			$out['tone']  = 'off';
-			$out['label'] = __( 'Draft in Rizamo', 'rizamo' );
+			$out['label'] = __( 'Draft in Rizamo, to finish there', 'rizamo' );
+			$out['url']   = Rizamo_Api::app_link( '/posts/' . rawurlencode( (string) $target['post'] ) );
 			return $out;
 		}
 		if ( ! empty( $target['held'] ) ) {

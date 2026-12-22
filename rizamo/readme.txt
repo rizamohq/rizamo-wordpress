@@ -4,7 +4,7 @@ Tags: auto post, social media scheduler, social media automation, tiktok, woocom
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -93,6 +93,10 @@ A brand groups the social accounts you post to, such as one brand per website or
 
 TikTok asks every app to show its choices before each post: who can see it, comments, Duet, Stitch and labels. With no answers, the post goes to the TikTok app as a draft and you finish it there. Answer them in the editor's panel to post straight from WordPress.
 
+= Why did my post stay a draft in Rizamo? =
+
+A post waits as a draft in Rizamo when When is "Save as a draft", when it goes to your queue and your brand has no posting times yet (or none free in the next 90 days), or when a YouTube video does not say whether it is made for kids. The posts list says how many wait, and each one's mark opens it in Rizamo to schedule or post. To stop it, add posting times to your brand in Rizamo, or set When to "When the post is published".
+
 = Why is YouTube not shared? =
 
 YouTube takes videos only. Choose a video in the panel's "Image or video", and say whether it is made for kids, which YouTube asks of every video.
@@ -155,6 +159,10 @@ The TikTok choices in the editor link to TikTok's [Music Usage Confirmation](htt
 
 == Changelog ==
 
+= 1.2.1 =
+* Posts waiting as drafts in Rizamo: the posts lists say how many there are, with a link to finish them, and each one's mark opens it in Rizamo. The plugin now checks them again, so one you schedule or send in Rizamo shows as such.
+* Settings, Rizamo warns when "When" is the queue and your brand has no posting times yet, which saves every post as a draft.
+
 = 1.2.0 =
 * Discord: post to a channel of your server, with its own caption. Pick each server's channel in Settings, Rizamo, and change it on any post. A forum or media channel's post takes the post's title and the tags you pick.
 
@@ -172,6 +180,9 @@ The TikTok choices in the editor link to TikTok's [Music Usage Confirmation](htt
 * First version: shares posts and WooCommerce products to Instagram, Facebook, TikTok, Threads, LinkedIn, YouTube and Google Business through Rizamo.
 
 == Upgrade Notice ==
+
+= 1.2.1 =
+Shows posts waiting as drafts in Rizamo, and warns when your queue has no posting times.
 
 = 1.2.0 =
 Adds Discord.

@@ -17,6 +17,7 @@ class Rizamo_Settings {
 	const ACCOUNTS_KEY  = 'rizamo_accounts_';
 	const PROFILES_KEY  = 'rizamo_profiles';
 	const X_PRICES_KEY  = 'rizamo_x_prices';
+	const QUEUE_KEY     = 'rizamo_queue_';
 	const CACHE_MINUTES = 5;
 
 	/**
@@ -327,7 +328,35 @@ class Rizamo_Settings {
 			}
 			Rizamo_Discord::clear_cache( $discord );
 			delete_transient( self::ACCOUNTS_KEY . md5( $profile_id ) );
+			delete_transient( self::QUEUE_KEY . md5( $profile_id ) );
 		}
+	}
+
+	/**
+	 * Whether the chosen brand has no posting times in Rizamo, kept for a few minutes. False when it cannot tell.
+	 *
+	 * With none, a post sent "at the next free time in your queue" is saved in Rizamo as a draft.
+	 *
+	 * @return bool
+	 */
+	public static function queue_is_empty() {
+		$profile_id = (string) self::get( 'profile_id' );
+		if ( '' === $profile_id || '' === self::api_key() ) {
+			return false;
+		}
+		$cache_key = self::QUEUE_KEY . md5( $profile_id );
+		$cached    = get_transient( $cache_key );
+		if ( is_array( $cached ) && isset( $cached['slots'] ) ) {
+			return 0 === (int) $cached['slots'];
+		}
+		$api   = new Rizamo_Api();
+		$queue = $api->queue( $profile_id );
+		if ( is_wp_error( $queue ) || ! isset( $queue['slots'] ) || ! is_array( $queue['slots'] ) ) {
+			return false;
+		}
+		$slots = count( $queue['slots'] );
+		set_transient( $cache_key, array( 'slots' => $slots ), self::CACHE_MINUTES * MINUTE_IN_SECONDS );
+		return 0 === $slots;
 	}
 
 	/**
