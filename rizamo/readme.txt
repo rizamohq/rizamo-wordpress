@@ -135,13 +135,13 @@ This plugin connects to Rizamo, a social media publishing service run by Swonkie
 
 What is sent to Rizamo (api.rizamo.com), and when:
 
-* **When you save or test the API key, open the settings, or open the editor:** the API key, to read your brands, their social accounts, your plan, your balance and what one more account costs. With an X account, also two sample texts ("Rizamo" and "https://rizamo.com"), to read what X charges. Nothing is posted.
+* **When you save or test the API key, open the settings, or open the editor:** the API key, to read your brands, their social accounts, your plan, your balance and what one more account costs. With When set to your queue, the settings also read whether your brand has posting times. With an X account, also two sample texts ("Rizamo" and "https://rizamo.com"), to read what X charges. Nothing is posted.
 * **When you connect an account:** the network and the brand, and the address of this site's settings page, where the network sends you back.
 * **When a post shares (on publish, or when you click Share now):** each network's caption, the post's link and title, the image or video (its address on your site, or the file itself when Rizamo cannot download it), its alternative text, the accounts, the time to post, and the choices you made for TikTok, YouTube, Google Business and Discord (the channel and its tags).
 * **With short links on:** the post's link, with the network as its UTM source.
 * **When you post to TikTok from WordPress:** the TikTok account, to read the choices TikTok allows it.
 * **With a Discord account, in the settings, the editor, and when a post shares:** the Discord account, to read its server's channels and a forum's tags.
-* **While a share goes out, and when you open the post:** the ids of the posts Rizamo made, to read their status, links and clicks.
+* **While a share goes out, and when you open the post:** the ids of the posts Rizamo made, to read their status, links and clicks. While posts wait as drafts in Rizamo, the newest 20 are read again at most once an hour, when you open the posts list.
 
 Rizamo then publishes to the networks you chose, under their own terms. The plugin sends nothing about your site's visitors, adds nothing to your public pages, and does not track you.
 
