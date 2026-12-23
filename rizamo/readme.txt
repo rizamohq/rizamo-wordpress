@@ -14,6 +14,8 @@ Auto post blog posts and WooCommerce products to Instagram, Facebook, TikTok, Li
 
 Auto post your blog posts and WooCommerce products to social media when you publish them: Instagram, Facebook, Threads, LinkedIn, YouTube, TikTok, Google Business Profile, X, Bluesky, Telegram and Discord. Or schedule them for later, in the editor you already use.
 
+https://www.youtube.com/watch?v=frnfPs6xL9I
+
 Every one of these networks, and WooCommerce, works on the free plan. X charges for each post, which you pay from a prepaid balance in Rizamo: $0.018 a post, or $0.23 with a link.
 
 = Auto post to Instagram, Facebook and more =
@@ -160,7 +162,7 @@ The TikTok choices in the editor link to TikTok's [Music Usage Confirmation](htt
 == Changelog ==
 
 = 1.2.2 =
-* The plugin's page on WordPress.org only: a new tag. Nothing changes in the plugin.
+* The plugin's page on WordPress.org only: a new tag and a video tutorial. Nothing changes in the plugin.
 
 = 1.2.1 =
 * Posts waiting as drafts in Rizamo: the posts lists say how many there are, with a link to finish them, and each one's mark opens it in Rizamo. The plugin now checks them again, so one you schedule or send in Rizamo shows as such.
