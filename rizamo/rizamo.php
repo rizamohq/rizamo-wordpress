@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Rizamo: Social Media Auto Post and Scheduler for Blogs and WooCommerce
  * Description:       Share your posts and WooCommerce products on Instagram, Facebook, TikTok, Threads, LinkedIn, YouTube, Google Business, X, Bluesky, Telegram and Discord when they go live, with a caption for each network.
- * Version:           1.2.1
+ * Version:           1.2.2
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            Rizamo
@@ -18,7 +18,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'RIZAMO_VERSION', '1.2.1' );
+define( 'RIZAMO_VERSION', '1.2.2' );
 define( 'RIZAMO_FILE', __FILE__ );
 define( 'RIZAMO_DIR', plugin_dir_path( __FILE__ ) );
 define( 'RIZAMO_URL', plugin_dir_url( __FILE__ ) );

@@ -1,10 +1,10 @@
 === Rizamo: Social Media Auto Post and Scheduler for Blogs and WooCommerce ===
 Contributors: rizamo
-Tags: auto post, social media scheduler, social media automation, tiktok, woocommerce
+Tags: auto post, social media auto post, social media scheduler, social media automation, tiktok
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -159,6 +159,9 @@ The TikTok choices in the editor link to TikTok's [Music Usage Confirmation](htt
 
 == Changelog ==
 
+= 1.2.2 =
+* The plugin's page on WordPress.org only: a new tag. Nothing changes in the plugin.
+
 = 1.2.1 =
 * Posts waiting as drafts in Rizamo: the posts lists say how many there are, with a link to finish them, and each one's mark opens it in Rizamo. The plugin now checks them again, so one you schedule or send in Rizamo shows as such.
 * Settings, Rizamo warns when "When" is the queue and your brand has no posting times yet, which saves every post as a draft.
@@ -180,6 +183,9 @@ The TikTok choices in the editor link to TikTok's [Music Usage Confirmation](htt
 * First version: shares posts and WooCommerce products to Instagram, Facebook, TikTok, Threads, LinkedIn, YouTube and Google Business through Rizamo.
 
 == Upgrade Notice ==
+
+= 1.2.2 =
+The plugin's page on WordPress.org only. Nothing changes in the plugin.
 
 = 1.2.1 =
 Shows posts waiting as drafts in Rizamo, and warns when your queue has no posting times.
