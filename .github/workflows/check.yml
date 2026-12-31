@@ -19,6 +19,8 @@ jobs:
         run: php tests/settings-sanitize.php
       - name: Caption counts, in PHP and in the editor's script
         run: php tests/captions.php && node tests/captions.mjs
+      - name: What a Google Business post is sent as
+        run: php tests/google.php
       - name: Plugin Check
         uses: wordpress/plugin-check-action@v1
         with:

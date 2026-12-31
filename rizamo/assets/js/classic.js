@@ -91,6 +91,11 @@
 				var v = currentValues();
 				$box.find( '.rizamo-discord__title-text' ).text( discord.title( v.title, $box.find( '#rizamo-caption-discord' ).val(), v.site ) );
 			}
+			// An event or an offer has a title and dates; an offer its code, link and terms, and Google's own button.
+			var kind = $box.find( '.rizamo-google__kind' ).val();
+			$box.find( '.rizamo-google__dated' ).prop( 'hidden', 'event' !== kind && 'offer' !== kind );
+			$box.find( '.rizamo-google__offer' ).prop( 'hidden', 'offer' !== kind );
+			$box.find( '.rizamo-google__button' ).prop( 'hidden', 'offer' === kind );
 			var when = $box.find( 'input[name="rizamo[when]"]:checked' ).val();
 			$box.find( '.rizamo-at' ).prop( 'hidden', 'schedule' !== when );
 			var tiktokPublish = 'publish' === $box.find( 'input[name="rizamo[tiktok][mode]"]:checked' ).val();
@@ -185,7 +190,7 @@
 			$caption.find( '.rizamo-custom' ).val( '0' );
 			updateCaption( $caption );
 		} );
-		$box.on( 'change', 'input', update );
+		$box.on( 'change', 'input, .rizamo-google__kind', update );
 		$( '#title, #excerpt' ).on( 'input', update );
 		if ( discord ) {
 			discord.wire( $box[ 0 ] );

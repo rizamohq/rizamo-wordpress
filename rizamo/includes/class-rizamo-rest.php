@@ -160,6 +160,7 @@ class Rizamo_Rest {
 			'profile'      => null,
 			'accounts'     => array(),
 			'defaults'     => Rizamo_Post_Data::defaults( $post ),
+			'googleLimits' => Rizamo_Post_Data::GOOGLE_LIMITS,
 			'hasOwn'       => Rizamo_Post_Data::has_own( $post->ID ),
 			'autoShared'   => (bool) get_post_meta( $post->ID, Rizamo_Post_Data::AUTO_META, true ),
 			'template'     => Rizamo_Captions::template( $post->post_type ),

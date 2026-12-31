@@ -1,14 +1,14 @@
 === Rizamo: Social Media Auto Post and Scheduler for Blogs and WooCommerce ===
 Contributors: rizamo
-Tags: auto post, social media auto post, social media scheduler, social media automation, tiktok
+Tags: auto post, social media auto post, social media scheduler, google business profile, tiktok
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.2
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Auto post blog posts and WooCommerce products to Instagram, Facebook, TikTok, LinkedIn and more, or schedule them. Free for 2 social accounts.
+Auto post blog posts and WooCommerce products to Instagram, Facebook, TikTok, Google Business Profile and more. Free for 2 social accounts.
 
 == Description ==
 
@@ -22,9 +22,19 @@ Every one of these networks, and WooCommerce, works on the free plan. X charges 
 
 Your featured image, with a caption made from the title, excerpt and link, shortened to each network's limit. Edit any of them first.
 
+= Auto post to Google Business Profile =
+
+Share each post on your Google listing in one of three ways:
+
+* **An update**, with a button: Book, Order online, Buy, Learn more, Sign up or Call now.
+* **An event**, with its own title, start and end.
+* **An offer**, with a coupon code, a link to redeem it and terms.
+
+Post them right away or schedule them. Each location counts as one account, so the free plan covers two.
+
 = Auto post WooCommerce products =
 
-The product's image, title, price and short description, with a Buy button on Google Business Profile.
+The product's image, title, price and short description, with a Buy button on Google Business Profile. Post a sale there as an offer, and it takes the sale's dates.
 
 = Schedule social media posts =
 
@@ -75,6 +85,14 @@ In Settings, Rizamo, under Social accounts, click the network. You log in on the
 
 Yes. Instagram is one of the networks on the free plan, for business and creator accounts. Each post needs an image or a video: the featured image goes by default.
 
+= Can I auto post to Google Business Profile (Google My Business) for free? =
+
+Yes. Connect your listing in Settings, Rizamo, and tick it. Each location counts as one of your 2 free accounts. Google must have verified the location before anything can be posted to it.
+
+= How do I post an event or an offer on Google? =
+
+In the "Share on social media" panel, under "On Google, post it as", pick An event or An offer. Google needs to know when it ends. Leave the title empty to use the post's, and the start empty to begin when it is posted. An offer links to your post unless you give another link.
+
 = Does it share WooCommerce products? =
 
 Yes, on the free plan too. A product shares when you publish it, with its image, title, price and short description. Choose what shares, and the text products use, in Settings, Rizamo.
@@ -97,7 +115,7 @@ TikTok asks every app to show its choices before each post: who can see it, comm
 
 = Why did my post stay a draft in Rizamo? =
 
-A post waits as a draft in Rizamo when When is "Save as a draft", when it goes to your queue and your brand has no posting times yet (or none free in the next 90 days), or when a YouTube video does not say whether it is made for kids. The posts list says how many wait, and each one's mark opens it in Rizamo to schedule or post. To stop it, add posting times to your brand in Rizamo, or set When to "When the post is published".
+A post waits as a draft in Rizamo when When is "Save as a draft", when it goes to your queue and your brand has no posting times yet (or none free in the next 90 days), when a YouTube video does not say whether it is made for kids, or when an event or offer on Google has no end. The posts list says how many wait, and each one's mark opens it in Rizamo to schedule or post. To stop it, add posting times to your brand in Rizamo, or set When to "When the post is published".
 
 = Why is YouTube not shared? =
 
@@ -139,7 +157,7 @@ What is sent to Rizamo (api.rizamo.com), and when:
 
 * **When you save or test the API key, open the settings, or open the editor:** the API key, to read your brands, their social accounts, your plan, your balance and what one more account costs. With When set to your queue, the settings also read whether your brand has posting times. With an X account, also two sample texts ("Rizamo" and "https://rizamo.com"), to read what X charges. Nothing is posted.
 * **When you connect an account:** the network and the brand, and the address of this site's settings page, where the network sends you back.
-* **When a post shares (on publish, or when you click Share now):** each network's caption, the post's link and title, the image or video (its address on your site, or the file itself when Rizamo cannot download it), its alternative text, the accounts, the time to post, and the choices you made for TikTok, YouTube, Google Business and Discord (the channel and its tags).
+* **When a post shares (on publish, or when you click Share now):** each network's caption, the post's link and title, the image or video (its address on your site, or the file itself when Rizamo cannot download it), its alternative text, the accounts, the time to post, and the choices you made for TikTok, YouTube, Google Business (its button, or an event's or offer's title, dates, code, link and terms) and Discord (the channel and its tags).
 * **With short links on:** the post's link, with the network as its UTM source.
 * **When you post to TikTok from WordPress:** the TikTok account, to read the choices TikTok allows it.
 * **With a Discord account, in the settings, the editor, and when a post shares:** the Discord account, to read its server's channels and a forum's tags.
@@ -158,8 +176,13 @@ The TikTok choices in the editor link to TikTok's [Music Usage Confirmation](htt
 3. TikTok's questions, YouTube's made-for-kids question and the Google Business button, in the panel.
 4. The Social column in the posts list: each network's status, linked to the live post.
 5. A WooCommerce product, with its price in each caption.
+6. An offer on Google Business Profile, with its end, coupon code and terms.
 
 == Changelog ==
+
+= 1.3.0 =
+* Google Business Profile: post an event or an offer, not only an update. An event has its own title, start and end, and an offer a coupon code, a link and terms.
+* WooCommerce: a product posted to Google as an offer takes the dates of its sale.
 
 = 1.2.2 =
 * The plugin's page on WordPress.org only: a new tag and a video tutorial. Nothing changes in the plugin.
@@ -185,6 +208,9 @@ The TikTok choices in the editor link to TikTok's [Music Usage Confirmation](htt
 * First version: shares posts and WooCommerce products to Instagram, Facebook, TikTok, Threads, LinkedIn, YouTube and Google Business through Rizamo.
 
 == Upgrade Notice ==
+
+= 1.3.0 =
+Post events and offers on Google Business Profile.
 
 = 1.2.2 =
 The plugin's page on WordPress.org only. Nothing changes in the plugin.

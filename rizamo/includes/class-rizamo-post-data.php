@@ -21,6 +21,17 @@ class Rizamo_Post_Data {
 	const TIKTOK_PRIVACY = array( 'everyone', 'friends', 'followers', 'only_me' );
 	const YOUTUBE_PRIVACY = array( 'public', 'unlisted', 'private' );
 	const GOOGLE_BUTTONS  = array( 'learn_more', 'shop', 'order', 'book', 'sign_up', 'call', 'none' );
+	const GOOGLE_KINDS    = array( 'update', 'event', 'offer' );
+
+	/** The most characters Rizamo takes in an event's or an offer's fields. */
+	const GOOGLE_LIMITS = array(
+		'title'  => 58,
+		'coupon' => 58,
+		'terms'  => 1500,
+	);
+
+	/** A date and time as the editor's field gives it, in the site's time zone. */
+	const LOCAL_TIME = '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/';
 
 	/**
 	 * Registers the post meta, so the block editor saves it with the post.
@@ -125,7 +136,7 @@ class Rizamo_Post_Data {
 		if ( isset( $data['when'] ) && in_array( $data['when'], self::WHEN, true ) ) {
 			$out['when'] = $data['when'];
 		}
-		if ( isset( $data['at'] ) && is_string( $data['at'] ) && preg_match( '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/', $data['at'] ) ) {
+		if ( isset( $data['at'] ) && is_string( $data['at'] ) && preg_match( self::LOCAL_TIME, $data['at'] ) ) {
 			$out['at'] = $data['at'];
 		}
 		if ( array_key_exists( 'shortLink', $data ) ) {
@@ -153,13 +164,57 @@ class Rizamo_Post_Data {
 			);
 		}
 		if ( isset( $data['google'] ) && is_array( $data['google'] ) ) {
-			$out['google'] = array(
-				'button' => isset( $data['google']['button'] ) && in_array( $data['google']['button'], self::GOOGLE_BUTTONS, true ) ? $data['google']['button'] : 'learn_more',
-			);
+			$out['google'] = self::clean_google( $data['google'] );
 		}
 		if ( isset( $data['discord'] ) && is_array( $data['discord'] ) ) {
 			// Each Discord account's channel and tags, keyed by account.
 			$out['discord'] = Rizamo_Discord::clean_choices( $data['discord'] );
+		}
+		return $out;
+	}
+
+	/**
+	 * What a post is on Google Business (an update, an event or an offer), its button, and an event's or offer's fields.
+	 *
+	 * @param array<string, mixed> $google Raw choices.
+	 * @return array<string, string>
+	 */
+	private static function clean_google( $google ) {
+		$out = array(
+			'kind'   => isset( $google['kind'] ) && in_array( $google['kind'], self::GOOGLE_KINDS, true ) ? $google['kind'] : 'update',
+			'button' => isset( $google['button'] ) && in_array( $google['button'], self::GOOGLE_BUTTONS, true ) ? $google['button'] : 'learn_more',
+		);
+		foreach ( array( 'start', 'end' ) as $key ) {
+			$out[ $key ] = isset( $google[ $key ] ) && is_string( $google[ $key ] ) && preg_match( self::LOCAL_TIME, $google[ $key ] ) ? $google[ $key ] : '';
+		}
+		foreach ( self::GOOGLE_LIMITS as $key => $limit ) {
+			$text        = isset( $google[ $key ] ) && is_string( $google[ $key ] ) ? str_replace( "\r\n", "\n", $google[ $key ] ) : '';
+			$out[ $key ] = self::cut( trim( 'terms' === $key ? sanitize_textarea_field( $text ) : sanitize_text_field( $text ) ), $limit );
+		}
+		$out['redeem'] = isset( $google['redeem'] ) && is_string( $google['redeem'] ) ? substr( esc_url_raw( trim( $google['redeem'] ), array( 'http', 'https' ) ), 0, 2000 ) : '';
+		return $out;
+	}
+
+	/**
+	 * A text cut to a length, counted as Rizamo's API counts it (UTF-16 units: most emoji are two), never inside a character.
+	 *
+	 * @param string $text  Text.
+	 * @param int    $limit Most units.
+	 * @return string
+	 */
+	public static function cut( $text, $limit ) {
+		$chars = preg_split( '//u', (string) $text, -1, PREG_SPLIT_NO_EMPTY );
+		if ( ! is_array( $chars ) ) {
+			return '';
+		}
+		$out  = '';
+		$used = 0;
+		foreach ( $chars as $char ) {
+			$used += strlen( $char ) > 3 ? 2 : 1;
+			if ( $used > $limit ) {
+				return trim( $out );
+			}
+			$out .= $char;
 		}
 		return $out;
 	}
@@ -208,7 +263,14 @@ class Rizamo_Post_Data {
 				'privacy' => 'public',
 			),
 			'google'    => array(
+				'kind'   => 'update',
 				'button' => 'product' === $post->post_type ? 'shop' : 'learn_more',
+				'title'  => '',
+				'start'  => '',
+				'end'    => '',
+				'coupon' => '',
+				'redeem' => '',
+				'terms'  => '',
 			),
 			'discord'   => Rizamo_Discord::defaults(),
 		);

@@ -172,7 +172,7 @@ class Rizamo_Meta_Box {
 			self::render_youtube( $settings );
 		}
 		if ( ! empty( $networks['google'] ) ) {
-			self::render_google( $settings );
+			self::render_google( $post, $settings );
 		}
 		if ( ! empty( $networks['discord'] ) ) {
 			self::render_discord( $post, $settings, $accounts, $media );
@@ -317,11 +317,20 @@ class Rizamo_Meta_Box {
 	}
 
 	/**
-	 * Prints Google Business's button choice.
+	 * Prints what the post is on Google Business: an update, an event or an offer, with the fields of each.
 	 *
+	 * @param WP_Post              $post     The post.
 	 * @param array<string, mixed> $settings The post's settings.
 	 */
-	private static function render_google( $settings ) {
+	private static function render_google( $post, $settings ) {
+		$google  = $settings['google'];
+		$limits  = Rizamo_Post_Data::GOOGLE_LIMITS;
+		$product = 'product' === $post->post_type;
+		$kinds   = array(
+			'update' => __( 'An update', 'rizamo' ),
+			'event'  => __( 'An event', 'rizamo' ),
+			'offer'  => __( 'An offer', 'rizamo' ),
+		);
 		$buttons = array(
 			'learn_more' => __( 'Learn more', 'rizamo' ),
 			'shop'       => __( 'Buy', 'rizamo' ),
@@ -331,11 +340,31 @@ class Rizamo_Meta_Box {
 			'call'       => __( 'Call now', 'rizamo' ),
 			'none'       => __( 'No button', 'rizamo' ),
 		);
-		echo '<p class="rizamo-network-box" data-network="google"><label>' . esc_html__( 'Button on Google', 'rizamo' ) . ' <select name="rizamo[google][button]">';
-		foreach ( $buttons as $value => $label ) {
-			echo '<option value="' . esc_attr( $value ) . '" ' . selected( $settings['google']['button'], $value, false ) . '>' . esc_html( $label ) . '</option>';
+		echo '<fieldset class="rizamo-field rizamo-network-box rizamo-google" data-network="google"><legend>' . esc_html__( 'Google Business', 'rizamo' ) . '</legend>';
+		echo '<label>' . esc_html__( 'Post it as', 'rizamo' ) . ' <select name="rizamo[google][kind]" class="rizamo-google__kind">';
+		foreach ( $kinds as $value => $label ) {
+			echo '<option value="' . esc_attr( $value ) . '" ' . selected( $google['kind'], $value, false ) . '>' . esc_html( $label ) . '</option>';
 		}
-		echo '</select></label></p>';
+		echo '</select></label>';
+		$dated = 'update' === $google['kind'] ? 'hidden' : '';
+		$offer = 'offer' === $google['kind'] ? '' : 'hidden';
+		echo '<div class="rizamo-google__dated" ' . esc_attr( $dated ) . '>';
+		echo '<label>' . esc_html__( 'Title on Google', 'rizamo' ) . ' <input type="text" name="rizamo[google][title]" maxlength="' . esc_attr( (string) $limits['title'] ) . '" value="' . esc_attr( $google['title'] ) . '" /><span class="rizamo-help">' . esc_html__( 'Leave it empty to use this title.', 'rizamo' ) . '</span></label>';
+		echo '<label>' . esc_html__( 'Starts', 'rizamo' ) . ' <input type="datetime-local" name="rizamo[google][start]" value="' . esc_attr( $google['start'] ) . '" /><span class="rizamo-help">' . esc_html__( 'Leave it empty to start when it is posted.', 'rizamo' ) . '</span></label>';
+		echo '<label>' . esc_html__( 'Ends', 'rizamo' ) . ' <input type="datetime-local" name="rizamo[google][end]" value="' . esc_attr( $google['end'] ) . '" /><span class="rizamo-help">' . esc_html__( 'Google needs an end. Without one, this waits as a draft in Rizamo.', 'rizamo' ) . '</span></label>';
+		echo '</div><div class="rizamo-google__offer" ' . esc_attr( $offer ) . '>';
+		if ( $product ) {
+			echo '<p class="rizamo-help">' . esc_html__( 'With no dates here, the offer takes the dates of the product\'s sale.', 'rizamo' ) . '</p>';
+		}
+		echo '<label>' . esc_html__( 'Coupon code (optional)', 'rizamo' ) . ' <input type="text" name="rizamo[google][coupon]" maxlength="' . esc_attr( (string) $limits['coupon'] ) . '" value="' . esc_attr( $google['coupon'] ) . '" /></label>';
+		echo '<label>' . esc_html__( 'Link to redeem it', 'rizamo' ) . ' <input type="url" name="rizamo[google][redeem]" value="' . esc_attr( $google['redeem'] ) . '" /><span class="rizamo-help">' . esc_html__( 'Leave it empty to use this page.', 'rizamo' ) . '</span></label>';
+		echo '<label>' . esc_html__( 'Terms (optional)', 'rizamo' ) . ' <textarea name="rizamo[google][terms]" rows="2" maxlength="' . esc_attr( (string) $limits['terms'] ) . '">' . esc_textarea( $google['terms'] ) . '</textarea></label>';
+		echo '</div>';
+		echo '<label class="rizamo-google__button" ' . esc_attr( 'offer' === $google['kind'] ? 'hidden' : '' ) . '>' . esc_html__( 'Button on Google', 'rizamo' ) . ' <select name="rizamo[google][button]">';
+		foreach ( $buttons as $value => $label ) {
+			echo '<option value="' . esc_attr( $value ) . '" ' . selected( $google['button'], $value, false ) . '>' . esc_html( $label ) . '</option>';
+		}
+		echo '</select></label></fieldset>';
 	}
 
 	/**
@@ -419,6 +448,11 @@ class Rizamo_Meta_Box {
 		$input = map_deep( wp_unslash( $_POST['rizamo'] ), 'sanitize_textarea_field' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		if ( empty( $input['present'] ) ) {
 			return;
+		}
+
+		if ( isset( $_POST['rizamo']['google']['redeem'] ) && is_string( $_POST['rizamo']['google']['redeem'] ) ) {
+			// As an address: cleaning it as text would drop its %-encoded characters.
+			$input['google']['redeem'] = esc_url_raw( trim( wp_unslash( $_POST['rizamo']['google']['redeem'] ) ), array( 'http', 'https' ) );
 		}
 
 		$current  = Rizamo_Post_Data::get( $post );
