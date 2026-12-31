@@ -38,6 +38,32 @@ class Rizamo_WooCommerce {
 	}
 
 	/**
+	 * When a product's sale starts and ends, in the site's time zone, as the editor's date fields give a time.
+	 *
+	 * @param int $post_id The product's post id.
+	 * @return array{start: string, end: string} Empty when the sale has no such date.
+	 */
+	public static function sale_dates( $post_id ) {
+		$dates   = array(
+			'start' => '',
+			'end'   => '',
+		);
+		$product = function_exists( 'wc_get_product' ) ? wc_get_product( $post_id ) : null;
+		if ( ! $product ) {
+			return $dates;
+		}
+		$from = $product->get_date_on_sale_from( 'edit' );
+		$to   = $product->get_date_on_sale_to( 'edit' );
+		if ( $from ) {
+			$dates['start'] = $from->date( 'Y-m-d\TH:i:s' );
+		}
+		if ( $to ) {
+			$dates['end'] = $to->date( 'Y-m-d\TH:i:s' );
+		}
+		return $dates;
+	}
+
+	/**
 	 * A product's price as plain text: "$15.00", "$15.00 (was $20.00)" on sale, or a range for variable products.
 	 *
 	 * @param WC_Product $product The product.

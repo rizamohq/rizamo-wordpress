@@ -284,6 +284,19 @@
 		if ( networks.indexOf( 'youtube' ) !== -1 && ! settings.youtube.kids && 'draft' !== settings.when ) {
 			list.push( __( 'Say whether the video is made for kids, or YouTube stays a draft in Rizamo.', 'rizamo' ) );
 		}
+		if ( networks.indexOf( 'google' ) !== -1 && 'update' !== settings.google.kind ) {
+			// Both times are in the site's time zone, written alike, so they compare as text.
+			var starts = settings.google.start || ( 'schedule' === settings.when ? settings.at : '' );
+			if ( ! settings.google.end ) {
+				if ( 'draft' !== settings.when ) {
+					list.push( __( 'Say when the event or offer on Google ends, or it stays a draft in Rizamo.', 'rizamo' ) );
+				}
+			} else if ( starts && settings.google.end <= starts ) {
+				list.push( __( 'The event or offer on Google ends before it starts.', 'rizamo' ) );
+			} else if ( 'schedule' === settings.when && settings.at && settings.google.end <= settings.at ) {
+				list.push( __( 'The event or offer on Google ends before the post goes out.', 'rizamo' ) );
+			}
+		}
 		if ( networks.indexOf( 'tiktok' ) !== -1 && 'publish' === settings.tiktok.mode && ! settings.tiktok.consent ) {
 			list.push( __( 'Answer TikTok\'s questions, or the post goes to the TikTok app as a draft.', 'rizamo' ) );
 		}
@@ -639,6 +652,68 @@
 				onChange: function ( value ) {
 					set( { privacy: value } );
 				},
+				__nextHasNoMarginBottom: true,
+			} )
+		);
+	}
+
+	function GoogleChoices( props ) {
+		var google = props.google;
+		var limits = props.limits || {};
+		var dated = 'event' === google.kind || 'offer' === google.kind;
+		var offer = 'offer' === google.kind;
+		var set = function ( key ) {
+			return function ( value ) {
+				var changes = {};
+				changes[ key ] = value;
+				props.onChange( Object.assign( {}, google, changes ) );
+			};
+		};
+		var field = function ( key, label, more ) {
+			return el( c.TextControl, Object.assign( {
+				key: key,
+				label: label,
+				value: google[ key ] || '',
+				onChange: set( key ),
+				__nextHasNoMarginBottom: true,
+			}, more || {} ) );
+		};
+		return el(
+			'div',
+			{ className: 'rizamo-network-box rizamo-google' },
+			el( c.SelectControl, {
+				label: __( 'On Google, post it as', 'rizamo' ),
+				value: google.kind,
+				options: [
+					{ label: __( 'An update', 'rizamo' ), value: 'update' },
+					{ label: __( 'An event', 'rizamo' ), value: 'event' },
+					{ label: __( 'An offer', 'rizamo' ), value: 'offer' },
+				],
+				onChange: set( 'kind' ),
+				__nextHasNoMarginBottom: true,
+			} ),
+			dated && field( 'title', __( 'Title on Google', 'rizamo' ), { maxLength: limits.title, placeholder: props.title, help: __( 'Leave it empty to use this title.', 'rizamo' ) } ),
+			dated && field( 'start', __( 'Starts', 'rizamo' ), { type: 'datetime-local', help: __( 'Leave it empty to start when it is posted.', 'rizamo' ) } ),
+			dated && field( 'end', __( 'Ends', 'rizamo' ), {
+				type: 'datetime-local',
+				/* translators: %s: the site's time zone, such as Europe/Lisbon. */
+				help: sprintf( __( 'In the site\'s time zone (%s).', 'rizamo' ), props.timezone ),
+			} ),
+			offer && field( 'coupon', __( 'Coupon code (optional)', 'rizamo' ), { maxLength: limits.coupon } ),
+			offer && field( 'redeem', __( 'Link to redeem it', 'rizamo' ), { type: 'url', placeholder: props.link, help: __( 'Leave it empty to use this page.', 'rizamo' ) } ),
+			offer && el( c.TextareaControl, {
+				label: __( 'Terms (optional)', 'rizamo' ),
+				rows: 2,
+				maxLength: limits.terms,
+				value: google.terms || '',
+				onChange: set( 'terms' ),
+				__nextHasNoMarginBottom: true,
+			} ),
+			! offer && el( c.SelectControl, {
+				label: __( 'Button on Google', 'rizamo' ),
+				value: google.button,
+				options: GOOGLE_BUTTONS,
+				onChange: set( 'button' ),
 				__nextHasNoMarginBottom: true,
 			} )
 		);
@@ -1101,14 +1176,15 @@
 					} )
 					: null,
 				networks.indexOf( 'google' ) !== -1
-					? el( c.SelectControl, {
-						label: __( 'Button on Google', 'rizamo' ),
-						value: settings.google.button,
-						options: GOOGLE_BUTTONS,
+					? el( GoogleChoices, {
+						google: settings.google,
+						limits: data.googleLimits,
+						timezone: data.timezone,
+						title: values.title,
+						link: values.link,
 						onChange: function ( value ) {
-							change( { google: { button: value } } );
+							change( { google: value } );
 						},
-						__nextHasNoMarginBottom: true,
 					} )
 					: null,
 				accounts

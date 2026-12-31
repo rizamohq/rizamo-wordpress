@@ -132,15 +132,7 @@ class Rizamo_Publisher {
 			$captions[ $network ] = '' !== $custom ? $custom : Rizamo_Captions::default_caption( $post, $network, $media['type'] );
 		}
 
-		$at = '';
-		if ( 'schedule' === $settings['when'] && ! empty( $settings['at'] ) ) {
-			try {
-				$local = new DateTimeImmutable( $settings['at'], wp_timezone() );
-				$at    = $local->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d\TH:i:s\Z' );
-			} catch ( Exception $e ) {
-				$at = '';
-			}
-		}
+		$at = 'schedule' === $settings['when'] ? self::utc( $settings['at'] ) : '';
 
 		$targets = array();
 		foreach ( $settings['accounts'] as $account_id ) {
@@ -185,10 +177,108 @@ class Rizamo_Publisher {
 			),
 			'tiktok'     => $settings['tiktok'],
 			'youtube'    => $settings['youtube'],
-			'google'     => $settings['google'],
+			'google'     => self::google_choices( $post, $settings['google'], $at ),
 			'discord'    => array_intersect_key( isset( $settings['discord'] ) ? (array) $settings['discord'] : array(), $targets ),
 			'targets'    => $targets,
 		);
+	}
+
+	/**
+	 * A time in the site's time zone, as Rizamo takes it: in UTC.
+	 *
+	 * @param string $local Such as 2026-12-31T18:00.
+	 * @return string Empty when there is none.
+	 */
+	private static function utc( $local ) {
+		if ( '' === (string) $local ) {
+			return '';
+		}
+		try {
+			$time = new DateTimeImmutable( (string) $local, wp_timezone() );
+			return $time->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d\TH:i:s\Z' );
+		} catch ( Exception $e ) {
+			return '';
+		}
+	}
+
+	/**
+	 * What the post is on Google Business, with what the person left blank filled in: an event's or an offer's title is
+	 * the post's, it starts when the post goes out, and a product's offer takes the dates of its sale. With no end it is
+	 * left empty, and the post waits as a draft in Rizamo: nobody but the person knows it.
+	 *
+	 * @param WP_Post               $post   The post.
+	 * @param array<string, string> $google The post's Google choices.
+	 * @param string                $at     When the post goes out, in UTC, or empty.
+	 * @return array<string, string>
+	 */
+	private static function google_choices( $post, $google, $at ) {
+		if ( 'update' === $google['kind'] ) {
+			return array(
+				'kind'   => 'update',
+				'button' => $google['button'],
+			);
+		}
+		$sale = array(
+			'start' => '',
+			'end'   => '',
+		);
+		if ( 'offer' === $google['kind'] && 'product' === $post->post_type ) {
+			$sale = Rizamo_WooCommerce::sale_dates( $post->ID );
+		}
+		$title = '' !== $google['title'] ? $google['title'] : Rizamo_Captions::plain( get_the_title( $post ) );
+		if ( '' === $title ) {
+			$title = Rizamo_Captions::plain( get_bloginfo( 'name' ) );
+		}
+		$start = self::utc( '' !== $google['start'] ? $google['start'] : $sale['start'] );
+		return array_merge(
+			$google,
+			array(
+				'title' => Rizamo_Post_Data::cut( $title, Rizamo_Post_Data::GOOGLE_LIMITS['title'] ),
+				'start' => '' !== $start ? $start : ( '' !== $at ? $at : gmdate( 'Y-m-d\TH:i:s\Z' ) ),
+				'end'   => self::utc( '' !== $google['end'] ? $google['end'] : $sale['end'] ),
+			)
+		);
+	}
+
+	/**
+	 * The options of a Google Business post, as Rizamo takes them.
+	 *
+	 * @param array<string, string> $google The share's Google choices. A share saved before 1.3.0 has only a button.
+	 * @param string                $link   The post's link, or its short link.
+	 * @return array<string, mixed>
+	 */
+	private static function google_options( $google, $link ) {
+		$kind    = isset( $google['kind'] ) ? $google['kind'] : 'update';
+		$options = array();
+		if ( 'update' !== $kind ) {
+			$options['title']    = $google['title'];
+			$options['startsAt'] = $google['start'];
+			if ( '' !== $google['end'] ) {
+				$options['endsAt'] = $google['end'];
+			}
+		}
+		if ( 'offer' === $kind ) {
+			// Google shows its own button on an offer, and wants a code, a link or terms: the post's link unless another is given.
+			$redeem = '' !== $google['redeem'] ? $google['redeem'] : $link;
+			if ( '' !== $google['coupon'] ) {
+				$options['couponCode'] = $google['coupon'];
+			}
+			if ( '' !== $redeem ) {
+				$options['redeemUrl'] = $redeem;
+			}
+			if ( '' !== $google['terms'] ) {
+				$options['terms'] = $google['terms'];
+			}
+			return $options;
+		}
+		$button = $google['button'];
+		if ( 'none' !== $button && ( 'call' === $button || '' !== $link ) ) {
+			$options['callToAction'] = array( 'type' => $button );
+			if ( 'call' !== $button ) {
+				$options['callToAction']['url'] = $link;
+			}
+		}
+		return $options;
 	}
 
 	/**
@@ -565,6 +655,7 @@ class Rizamo_Publisher {
 		$media_ok = '' !== $share['media']['id'] && Rizamo_Networks::takes_media( $network, $share['media']['type'] );
 		$options  = array();
 		$note     = '';
+		$format   = '';
 		$as_draft = 'draft' === $share['when'];
 
 		switch ( $network ) {
@@ -602,18 +693,24 @@ class Rizamo_Publisher {
 				break;
 
 			case 'google':
-				$button = $share['google']['button'];
-				if ( 'none' !== $button && ( 'call' === $button || '' !== $link ) ) {
-					$cta = array( 'type' => $button );
-					if ( 'call' !== $button ) {
-						$cta['url'] = $link;
+				$google = self::google_options( $share['google'], $link );
+				if ( $google ) {
+					$options['google'] = $google;
+				}
+				if ( isset( $share['google']['kind'] ) && 'update' !== $share['google']['kind'] ) {
+					$format = $share['google']['kind'];
+					if ( '' === $share['google']['end'] && ! $as_draft ) {
+						$as_draft = true;
+						$note     = __( 'Saved as a draft in Rizamo: Google needs to know when the event or offer ends. Add it there, then schedule it.', 'rizamo' );
 					}
-					$options['google'] = array( 'callToAction' => $cta );
 				}
 				break;
 		}
 
 		$item = array( 'accountId' => $account_id );
+		if ( '' !== $format ) {
+			$item['format'] = $format;
+		}
 		if ( $options ) {
 			$item['options'] = $options;
 		}

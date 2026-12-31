@@ -298,6 +298,20 @@ a.rizamo-pill:focus {
 	max-width: 640px;
 }
 
+/* An event's or an offer's fields on Google Business, in the classic box. */
+.rizamo-box .rizamo-google label {
+	display: block;
+	margin: 0 0 12px;
+}
+
+.rizamo-box .rizamo-google input,
+.rizamo-box .rizamo-google textarea {
+	display: block;
+	margin-top: 4px;
+	max-width: 100%;
+	width: 360px;
+}
+
 /* Discord's channel picker: settings page and classic box. */
 .rizamo-discord {
 	margin: 0 0 16px;
